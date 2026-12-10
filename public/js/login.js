@@ -51,8 +51,11 @@
       <section class="auth-panel">
         <button class="btn ghost icon-only auth-theme" id="theme-btn" title="Alternar tema">${icon('moon')}</button>
         <div class="auth-card">
+          ${pub.brand && pub.brand.horizontal_claro ? `<div class="brand mobile-brand">
+            <img class="mobile-wordmark only-light" src="${esc(pub.brand.horizontal_claro)}" alt="${esc(pub.clinic_name)}">
+            <img class="mobile-wordmark only-dark" src="${esc(pub.brand.horizontal || pub.brand.horizontal_claro)}" alt="${esc(pub.clinic_name)}"></div>` : `
           <div class="brand mobile-brand"><img class="brand-logo" src="${esc(mobileLogo)}" alt="">
-            <div><div class="brand-name">${esc(pub.clinic_name)}</div><div class="brand-tag brand-caps">${esc(pub.tagline)}</div></div></div>
+            <div><div class="brand-name">${esc(pub.clinic_name)}</div><div class="brand-tag brand-caps">${esc(pub.tagline)}</div></div></div>`}
           ${setup ? `
           <h2>Configuração inicial</h2>
           <p class="sub">Crie a conta de administração. Ela terá acesso total e poderá liberar o acesso de colaboradores e parceiros.</p>

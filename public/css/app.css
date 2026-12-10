@@ -2,12 +2,12 @@
    Sistema de Gestão Clínica — Design System
    ========================================================= */
 :root {
-  --accent: #5e7152;
+  --accent: #5d7052;
   --accent-2: #8fa57f;
   --gold: #bfa274;
   --gold-soft: #e6dcbf;
   --teal: #4f9a7f;
-  --olive: #5e7152;
+  --olive: #5d7052;
   --olive-deep: #3d4a35;
   --cream: #fbfbe6;
   --taupe: #9d9b87;
@@ -106,7 +106,7 @@ a { color: var(--accent); text-decoration: none; }
 }
 .cover::before {
   content: ''; position: absolute; inset: 0; z-index: -2;
-  background: linear-gradient(155deg, #66795a 0%, #5e7152 40%, #4a5a41 100%);
+  background: linear-gradient(155deg, #65785a 0%, #5d7052 45%, #4d5d44 100%);
 }
 .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .45; z-index: -1; animation: float 18s ease-in-out infinite; }
 .orb.o1 { width: 520px; height: 520px; background: #8aa07a; top: -140px; left: -120px; }
@@ -576,3 +576,13 @@ table.table { width: 100%; border-collapse: collapse; }
 .kit-slot.filled { border-color: color-mix(in srgb, var(--olive) 40%, var(--border)); }
 .report-doc .rd-head img.wide { width: auto; height: 64px; max-width: 320px; }
 .kit-slot .pv.dark .none { color: #cfd3bb; }
+
+/* Logotipo horizontal no menu lateral */
+.sb-brand.wide { display: block; padding: 8px 10px 26px; }
+.sb-brand img.sb-wordmark { width: 200px; border-radius: 0; object-fit: contain; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.sb-brand .mark img { object-fit: contain; padding: 4px; }
+.cover-logo-main { max-height: 300px; border-radius: 0; }
+.report-doc .rd-head img.wide { height: 72px; }
+
+.mobile-wordmark { width: 240px; max-width: 80%; height: auto; display: block; }
+[data-theme='dark'] .only-light, [data-theme='light'] .only-dark { display: none !important; }

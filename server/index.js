@@ -99,6 +99,7 @@ const BRAND_SLOTS = [
   { key: 'horizontal', label: 'Logotipo horizontal', desc: 'Faixa de capa e cabeçalhos largos.' },
   { key: 'horizontal_claro', label: 'Horizontal para fundo claro', desc: 'Papel timbrado de relatórios, laudos e declarações.' },
   { key: 'selo', label: 'Selo circular', desc: 'Alternativa para o menu e materiais institucionais.' },
+  { key: 'favicon', label: 'Ícone da aba do navegador', desc: 'Quadrado pequeno com fundo, exibido na aba e nos favoritos.' },
 ];
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', webp: 'image/webp' };
 function brandFile(slot) {
@@ -140,7 +141,7 @@ function settingsObj() {
     clinic_name: o.clinic_name || 'Rosana Yamamoto',
     tagline: o.tagline || 'Psicologia & Consultoria',
     cover_quote: o.cover_quote || 'Cuidar da mente é cultivar o que há de mais humano em nós.',
-    accent: o.accent || '#5e7152',
+    accent: o.accent || '#5d7052',
     phone: o.phone || '', email: o.email || '', address: o.address || '', document: o.document || '',
     brand: brandMap(),
   };

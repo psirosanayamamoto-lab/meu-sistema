@@ -125,7 +125,8 @@ App.icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" ari
 /* Escolhe a melhor versão da logo para cada contexto, com alternativas. */
 App.BRAND_USE = {
   sidebar: ['simbolo', 'selo', 'simbolo_claro'],
-  favicon: ['simbolo', 'simbolo_claro', 'selo'],
+  sidebarWide: ['horizontal'],
+  favicon: ['favicon', 'simbolo', 'simbolo_claro', 'selo'],
   cover: ['vertical', 'horizontal', 'selo', 'simbolo'],
   coverMark: ['selo', 'simbolo'],
   mobile: ['simbolo_claro', 'simbolo', 'selo'],

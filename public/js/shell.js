@@ -37,9 +37,10 @@
     App.$('#root').innerHTML = `
     <div class="shell" id="shell">
       <aside class="sidebar">
-        <a class="sb-brand" href="#/painel">
+        <a class="sb-brand ${App.brand('sidebarWide') ? 'wide' : ''}" href="#/painel" title="${esc(s.clinic_name)}">
+          ${App.brand('sidebarWide') ? `<img class="sb-wordmark" src="${esc(App.brand('sidebarWide'))}" alt="${esc(s.clinic_name)}">` : `
           <span class="mark"><img src="${esc(App.logoSrc('sidebar'))}" alt=""></span>
-          <div><div class="n">${esc(s.clinic_name)}</div><div class="t">${esc(s.tagline)}</div></div>
+          <div><div class="n">${esc(s.clinic_name)}</div><div class="t">${esc(s.tagline)}</div></div>`}
         </a>
         <nav class="sb-nav">
           ${App.NAV.map((g) => {

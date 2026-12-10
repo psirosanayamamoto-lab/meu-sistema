@@ -1,10 +1,12 @@
-Coloque aqui os arquivos de logotipo com estes nomes (PNG, SVG, JPG ou WEBP):
+Logotipos em uso pelo sistema (gerados a partir dos arquivos em originais/, sem fundo):
 
-  simbolo.png            -> monograma (menu lateral e ícone do navegador)
-  simbolo_claro.png      -> monograma para fundo claro (celular e documentos)
-  vertical.png           -> logo vertical (capa do login)
-  horizontal.png         -> logo horizontal (capa, alternativa)
-  horizontal_claro.png   -> logo horizontal para fundo claro (papel timbrado)
-  selo.png               -> selo circular
+  simbolo.png           monograma dourado        -> menu (fallback), telas escuras
+  simbolo_claro.png     monograma taupe          -> login no celular, fundos claros
+  vertical.png          logo vertical            -> capa da tela de login
+  horizontal.png        logo horizontal          -> menu lateral
+  horizontal_claro.png  horizontal p/ fundo claro -> cabeçalho de relatórios (texto em verde escuro)
+  selo.png              selo circular
+  favicon.png           monograma com fundo verde -> ícone da aba do navegador
 
-O sistema passa a usá-los automaticamente.
+Para trocar uma versão, substitua o arquivo mantendo o nome, ou use
+"Identidade e ajustes > Kit de logotipos" dentro do sistema.
