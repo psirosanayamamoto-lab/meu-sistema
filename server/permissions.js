@@ -12,7 +12,9 @@ const PERMISSIONS = [
   { key: 'pacientes.documentos', group: 'Pacientes', label: 'Documentos pessoais', desc: 'CPF, RG e data de nascimento.', levels: ['none', 'view', 'edit'] },
   { key: 'pacientes.clinico', group: 'Sigiloso', label: 'Dados clínicos (anamnese)', desc: 'Queixa principal, hipótese diagnóstica, medicações e histórico. Criptografado.', levels: ['none', 'view', 'edit'], sensitive: true },
   { key: 'relatorios', group: 'Sigiloso', label: 'Relatórios e evoluções', desc: 'Evoluções de sessão, laudos, pareceres e relatos pessoais. Criptografado e auditado.', levels: ['none', 'view', 'edit'], sensitive: true },
-  { key: 'financeiro', group: 'Administrativo', label: 'Financeiro', desc: 'Receitas, despesas e valores de sessão.', levels: ['none', 'view', 'edit'] },
+  { key: 'financeiro', group: 'Administrativo', label: 'Financeiro', desc: 'Receitas, despesas, cobranças, recibos, documentos fiscais e repasses.', levels: ['none', 'view', 'edit'] },
+  { key: 'indicadores', group: 'Administrativo', label: 'Relatórios gerenciais', desc: 'Painéis de clientes, sessões e relacionamento.', levels: ['none', 'view'] },
+  { key: 'marketing', group: 'Administrativo', label: 'Marketing e agendamento online', desc: 'Serviços oferecidos e página pública de agendamento.', levels: ['none', 'view', 'edit'] },
 ];
 
 const SCOPES = [
@@ -24,19 +26,19 @@ const SCOPES = [
 const PRESETS = {
   secretaria: {
     label: 'Secretaria / Recepção',
-    permissions: { dashboard: 'view', agenda: 'edit', pacientes: 'edit', 'pacientes.contato': 'edit', 'pacientes.documentos': 'view', 'pacientes.clinico': 'none', relatorios: 'none', financeiro: 'edit', scope: 'all' },
+    permissions: { dashboard: 'view', agenda: 'edit', pacientes: 'edit', 'pacientes.contato': 'edit', 'pacientes.documentos': 'view', 'pacientes.clinico': 'none', relatorios: 'none', financeiro: 'edit', indicadores: 'view', marketing: 'edit', scope: 'all' },
   },
   psicologo: {
     label: 'Psicólogo(a) parceiro(a)',
-    permissions: { dashboard: 'view', agenda: 'edit', pacientes: 'edit', 'pacientes.contato': 'view', 'pacientes.documentos': 'view', 'pacientes.clinico': 'edit', relatorios: 'edit', financeiro: 'none', scope: 'own' },
+    permissions: { dashboard: 'view', agenda: 'edit', pacientes: 'edit', 'pacientes.contato': 'view', 'pacientes.documentos': 'view', 'pacientes.clinico': 'edit', relatorios: 'edit', financeiro: 'none', indicadores: 'view', marketing: 'none', scope: 'own' },
   },
   estagiario: {
     label: 'Estagiário(a)',
-    permissions: { dashboard: 'view', agenda: 'view', pacientes: 'view', 'pacientes.contato': 'none', 'pacientes.documentos': 'none', 'pacientes.clinico': 'view', relatorios: 'none', financeiro: 'none', scope: 'own' },
+    permissions: { dashboard: 'view', agenda: 'view', pacientes: 'view', 'pacientes.contato': 'none', 'pacientes.documentos': 'none', 'pacientes.clinico': 'view', relatorios: 'none', financeiro: 'none', indicadores: 'none', marketing: 'none', scope: 'own' },
   },
   financeiro: {
     label: 'Financeiro / Contábil',
-    permissions: { dashboard: 'none', agenda: 'none', pacientes: 'view', 'pacientes.contato': 'none', 'pacientes.documentos': 'view', 'pacientes.clinico': 'none', relatorios: 'none', financeiro: 'edit', scope: 'all' },
+    permissions: { dashboard: 'none', agenda: 'none', pacientes: 'view', 'pacientes.contato': 'none', 'pacientes.documentos': 'view', 'pacientes.clinico': 'none', relatorios: 'none', financeiro: 'edit', indicadores: 'view', marketing: 'none', scope: 'all' },
   },
 };
 

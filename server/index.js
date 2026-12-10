@@ -83,7 +83,7 @@ function publicUser(u) {
   return {
     id: u.id, name: u.name, email: u.email, role: u.role, title: u.title, register_number: u.register_number,
     color: u.color, active: !!u.active, last_login: u.last_login, created_at: u.created_at,
-    must_change_password: !!u.must_change_password,
+    must_change_password: !!u.must_change_password, split_percent: u.split_percent || 0, cpf: u.cpf,
     permissions: P.effectivePermissions(u),
   };
 }
@@ -142,14 +142,15 @@ function settingsObj() {
     tagline: o.tagline || 'Psicologia & Consultoria',
     cover_quote: o.cover_quote || 'Cuidar da mente é cultivar o que há de mais humano em nós.',
     accent: o.accent || '#5d7052',
-    phone: o.phone || '', email: o.email || '', address: o.address || '', document: o.document || '',
+    phone: o.phone || '', email: o.email || '', address: o.address || '', document: o.document || '', city: o.city || '',
+    font_theme: o.font_theme || 'editorial',
     brand: brandMap(),
   };
 }
 app.get('/api/public', (req, res) => {
   const s = settingsObj();
   const needsSetup = !get('SELECT id FROM users LIMIT 1');
-  res.json({ clinic_name: s.clinic_name, tagline: s.tagline, brand: s.brand, cover_quote: s.cover_quote, accent: s.accent, needs_setup: needsSetup });
+  res.json({ clinic_name: s.clinic_name, tagline: s.tagline, brand: s.brand, cover_quote: s.cover_quote, accent: s.accent, font_theme: s.font_theme, needs_setup: needsSetup });
 });
 
 app.post('/api/setup', (req, res) => {
@@ -230,7 +231,7 @@ app.put('/api/brand/:slot', auth, adminOnly, (req, res) => {
 });
 app.get('/api/settings', auth, (req, res) => res.json(settingsObj()));
 app.put('/api/settings', auth, adminOnly, (req, res) => {
-  const allowed = ['clinic_name', 'tagline', 'cover_quote', 'accent', 'phone', 'email', 'address', 'document'];
+  const allowed = ['clinic_name', 'tagline', 'cover_quote', 'accent', 'phone', 'email', 'address', 'document', 'font_theme', 'city'];
   tx(() => {
     for (const k of allowed) {
       if (!(k in (req.body || {}))) continue;
@@ -259,6 +260,7 @@ app.post('/api/users', auth, adminOnly, (req, res) => {
   const r = run(`INSERT INTO users (name, email, password_hash, role, title, register_number, color, permissions, must_change_password)
     VALUES (?,?,?,?,?,?,?,?,1)`, str(b.name, 120), str(b.email, 160).toLowerCase(), S.hashPassword(b.password), role,
   str(b.title, 120), str(b.register_number, 40), str(b.color, 20) || '#5fb3a1', JSON.stringify(P.sanitizePermissions(b.permissions)));
+  run('UPDATE users SET split_percent = ?, cpf = ? WHERE id = ?', Math.max(0, Math.min(100, int(b.split_percent) || 0)), str(b.cpf, 20), r.lastInsertRowid);
   audit(req, 'usuario_criado', 'user', Number(r.lastInsertRowid), str(b.email));
   res.json(publicUser(get('SELECT * FROM users WHERE id = ?', r.lastInsertRowid)));
 });
@@ -273,6 +275,7 @@ app.put('/api/users/:id', auth, adminOnly, (req, res) => {
   run(`UPDATE users SET name=?, email=?, role=?, title=?, register_number=?, color=?, permissions=?, active=? WHERE id=?`,
     str(b.name, 120) || u.name, (str(b.email, 160) || u.email).toLowerCase(), role, str(b.title, 120), str(b.register_number, 40),
     str(b.color, 20) || u.color, b.permissions ? JSON.stringify(P.sanitizePermissions(b.permissions)) : u.permissions, active, u.id);
+  if ('split_percent' in b || 'cpf' in b) run('UPDATE users SET split_percent = ?, cpf = ? WHERE id = ?', Math.max(0, Math.min(100, int(b.split_percent) || 0)), str(b.cpf, 20), u.id);
   if (!active) run('DELETE FROM sessions WHERE user_id = ?', u.id);
   audit(req, 'permissoes_alteradas', 'user', u.id, JSON.stringify(b.permissions || {}));
   res.json(publicUser(get('SELECT * FROM users WHERE id = ?', u.id)));
@@ -297,7 +300,7 @@ const PATIENT_FIELDS = {
   'pacientes.documentos': ['birth_date', 'cpf', 'rg'],
   'pacientes.contato': ['phone', 'email', 'address', 'guardian_name', 'guardian_phone', 'emergency_contact'],
   'pacientes.clinico': ['chief_complaint', 'diagnosis', 'medications', 'history'],
-  financeiro: ['session_fee_cents'],
+  financeiro: ['session_fee_cents', 'insurance', 'insurance_number', 'billing_mode', 'billing_amount_cents', 'billing_due_day'],
 };
 const CLINICAL = PATIENT_FIELDS['pacientes.clinico'];
 
@@ -330,7 +333,9 @@ function writablePatientFields(req) {
 }
 function patientValue(f, v) {
   if (f === 'professional_id') return int(v);
-  if (f === 'session_fee_cents') return cents(v);
+  if (f === 'session_fee_cents' || f === 'billing_amount_cents') return cents(v);
+  if (f === 'billing_due_day') { const d = int(v); return d >= 1 && d <= 28 ? d : null; }
+  if (f === 'billing_mode') return ['sessao', 'mensal', 'pacote', 'isento'].includes(v) ? v : 'sessao';
   if (CLINICAL.includes(f)) return S.encrypt(str(v, 20000));
   return str(v, f === 'address' ? 400 : 200);
 }
@@ -389,8 +394,11 @@ app.delete('/api/patients/:id', auth, adminOnly, (req, res) => {
 function apptScope(req) {
   return P.seesAll(req.user) ? { sql: '1=1', args: [] } : { sql: '(a.professional_id = ? OR p.professional_id = ?)', args: [req.user.id, req.user.id] };
 }
-const APPT_SELECT = `SELECT a.*, p.name AS patient_name, p.social_name AS patient_social_name, u.name AS professional_name, u.color AS professional_color
-  FROM appointments a LEFT JOIN patients p ON p.id = a.patient_id LEFT JOIN users u ON u.id = a.professional_id`;
+const APPT_SELECT = `SELECT a.*, p.name AS patient_name, p.social_name AS patient_social_name, p.session_fee_cents AS patient_fee_cents,
+  u.name AS professional_name, u.color AS professional_color, r.name AS room_name, g.name AS group_name,
+  (SELECT t.status FROM transactions t WHERE t.appointment_id = a.id ORDER BY t.id DESC LIMIT 1) AS payment_status
+  FROM appointments a LEFT JOIN patients p ON p.id = a.patient_id LEFT JOIN users u ON u.id = a.professional_id
+  LEFT JOIN rooms r ON r.id = a.room_id LEFT JOIN groups g ON g.id = a.group_id`;
 const APPT_STATUS = ['agendado', 'confirmado', 'realizado', 'faltou', 'cancelado', 'remarcado'];
 
 app.get('/api/appointments', auth, need('agenda'), (req, res) => {
@@ -400,6 +408,8 @@ app.get('/api/appointments', auth, need('agenda'), (req, res) => {
   if (req.query.to) { where.push('a.start < ?'); args.push(String(req.query.to)); }
   if (req.query.patient_id) { where.push('a.patient_id = ?'); args.push(int(req.query.patient_id)); }
   if (req.query.professional_id) { where.push('a.professional_id = ?'); args.push(int(req.query.professional_id)); }
+  if (req.query.status) { where.push('a.status = ?'); args.push(String(req.query.status)); }
+  if (req.query.group_id) { where.push('a.group_id = ?'); args.push(int(req.query.group_id)); }
   res.json(all(`${APPT_SELECT} WHERE ${where.join(' AND ')} ORDER BY a.start`, ...args));
 });
 function apptData(req, b) {
@@ -408,7 +418,8 @@ function apptData(req, b) {
   if (b.patient_id) loadPatient(req, b.patient_id);
   const prof = P.seesAll(req.user) ? int(b.professional_id) || req.user.id : req.user.id;
   return [int(b.patient_id), prof, str(b.title, 160), str(b.start, 16), str(b.end, 16), str(b.type, 40) || 'sessao',
-    str(b.modality, 20) || 'presencial', APPT_STATUS.includes(b.status) ? b.status : 'agendado', str(b.notes, 1000)];
+    str(b.modality, 20) || 'presencial', APPT_STATUS.includes(b.status) ? b.status : 'agendado', str(b.notes, 1000),
+    int(b.room_id), int(b.service_id), int(b.group_id)];
 }
 function conflict(prof, start, end, ignoreId = 0) {
   return get(`SELECT id FROM appointments WHERE professional_id = ? AND id <> ? AND status NOT IN ('cancelado','remarcado')
@@ -417,13 +428,13 @@ function conflict(prof, start, end, ignoreId = 0) {
 app.post('/api/appointments', auth, need('agenda', 'edit'), (req, res) => {
   const d = apptData(req, req.body || {});
   if (conflict(d[1], d[3], d[4]) && !req.body.force) fail(409, 'Já existe um atendimento neste horário para este profissional.');
-  const r = run(`INSERT INTO appointments (patient_id, professional_id, title, start, end, type, modality, status, notes, created_by)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`, ...d, req.user.id);
+  const r = run(`INSERT INTO appointments (patient_id, professional_id, title, start, end, type, modality, status, notes, room_id, service_id, group_id, created_by)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, ...d, req.user.id);
   const repeat = Math.min(int(req.body.repeat_weeks) || 0, 52);
   for (let i = 1; i <= repeat; i++) {
     const shift = (s) => { const t = new Date(s); t.setDate(t.getDate() + 7 * i); return localIso(t); };
-    run(`INSERT INTO appointments (patient_id, professional_id, title, start, end, type, modality, status, notes, created_by)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`, d[0], d[1], d[2], shift(d[3]), shift(d[4]), d[5], d[6], 'agendado', d[8], req.user.id);
+    run(`INSERT INTO appointments (patient_id, professional_id, title, start, end, type, modality, status, notes, room_id, service_id, group_id, created_by)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, d[0], d[1], d[2], shift(d[3]), shift(d[4]), d[5], d[6], 'agendado', d[8], d[9], d[10], d[11], req.user.id);
   }
   audit(req, 'agendamento_criado', 'appointment', Number(r.lastInsertRowid), repeat ? `+${repeat} semanas` : null);
   res.json(get(`${APPT_SELECT} WHERE a.id = ?`, r.lastInsertRowid));
@@ -440,7 +451,7 @@ app.put('/api/appointments/:id', auth, need('agenda', 'edit'), (req, res) => {
   const a = loadAppt(req, req.params.id);
   const d = apptData(req, { ...a, ...req.body });
   if (conflict(d[1], d[3], d[4], a.id) && !req.body.force) fail(409, 'Já existe um atendimento neste horário para este profissional.');
-  run(`UPDATE appointments SET patient_id=?, professional_id=?, title=?, start=?, end=?, type=?, modality=?, status=?, notes=? WHERE id=?`, ...d, a.id);
+  run(`UPDATE appointments SET patient_id=?, professional_id=?, title=?, start=?, end=?, type=?, modality=?, status=?, notes=?, room_id=?, service_id=?, group_id=? WHERE id=?`, ...d, a.id);
   audit(req, 'agendamento_alterado', 'appointment', a.id, d[7]);
   res.json(get(`${APPT_SELECT} WHERE a.id = ?`, a.id));
 });
@@ -510,13 +521,15 @@ app.delete('/api/reports/:id', auth, need('relatorios', 'edit'), (req, res) => {
 });
 
 /* ---------- Financeiro ---------- */
-const TX_SELECT = `SELECT t.*, p.name AS patient_name FROM transactions t LEFT JOIN patients p ON p.id = t.patient_id`;
+const TX_SELECT = `SELECT t.*, p.name AS patient_name, p.cpf AS patient_cpf, pu.name AS professional_name FROM transactions t LEFT JOIN patients p ON p.id = t.patient_id LEFT JOIN users pu ON pu.id = COALESCE(t.professional_id, p.professional_id)`;
 app.get('/api/transactions', auth, need('financeiro'), (req, res) => {
   const where = ['1=1']; const args = [];
   if (req.query.from) { where.push('t.due_date >= ?'); args.push(String(req.query.from)); }
   if (req.query.to) { where.push('t.due_date <= ?'); args.push(String(req.query.to)); }
   if (req.query.patient_id) { where.push('t.patient_id = ?'); args.push(int(req.query.patient_id)); }
   if (req.query.kind) { where.push('t.kind = ?'); args.push(String(req.query.kind)); }
+  if (req.query.status) { where.push('t.status = ?'); args.push(String(req.query.status)); }
+  if (req.query.billing) where.push('(t.billing_ref IS NOT NULL OR t.appointment_id IS NOT NULL)');
   if (!P.seesAll(req.user)) { where.push('(p.professional_id = ? OR t.created_by = ?)'); args.push(req.user.id, req.user.id); }
   res.json(all(`${TX_SELECT} WHERE ${where.join(' AND ')} ORDER BY t.due_date DESC, t.id DESC`, ...args));
 });
@@ -525,18 +538,19 @@ function txData(b) {
   if (!b.due_date) fail(400, 'Informe a data.');
   const status = ['pendente', 'pago', 'cancelado'].includes(b.status) ? b.status : 'pendente';
   return [b.kind === 'despesa' ? 'despesa' : 'receita', str(b.description, 200), str(b.category, 80), cents(b.amount),
-    str(b.due_date, 10), status === 'pago' ? (str(b.paid_at, 10) || str(b.due_date, 10)) : null, status, str(b.method, 40), int(b.patient_id)];
+    str(b.due_date, 10), status === 'pago' ? (str(b.paid_at, 10) || str(b.due_date, 10)) : null, status, str(b.method, 40), int(b.patient_id),
+    str(b.payer, 80) || 'particular', int(b.professional_id), int(b.appointment_id)];
 }
 app.post('/api/transactions', auth, need('financeiro', 'edit'), (req, res) => {
-  const r = run(`INSERT INTO transactions (kind, description, category, amount_cents, due_date, paid_at, status, method, patient_id, created_by)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`, ...txData(req.body || {}), req.user.id);
+  const r = run(`INSERT INTO transactions (kind, description, category, amount_cents, due_date, paid_at, status, method, patient_id, payer, professional_id, appointment_id, created_by)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, ...txData(req.body || {}), req.user.id);
   audit(req, 'lancamento_criado', 'transaction', Number(r.lastInsertRowid));
   res.json(get(`${TX_SELECT} WHERE t.id = ?`, r.lastInsertRowid));
 });
 app.put('/api/transactions/:id', auth, need('financeiro', 'edit'), (req, res) => {
   const t = get('SELECT * FROM transactions WHERE id = ?', int(req.params.id)) || fail(404, 'Lançamento não encontrado.');
   const merged = { ...t, amount: t.amount_cents / 100, ...req.body };
-  run(`UPDATE transactions SET kind=?, description=?, category=?, amount_cents=?, due_date=?, paid_at=?, status=?, method=?, patient_id=? WHERE id=?`,
+  run(`UPDATE transactions SET kind=?, description=?, category=?, amount_cents=?, due_date=?, paid_at=?, status=?, method=?, patient_id=?, payer=?, professional_id=?, appointment_id=? WHERE id=?`,
     ...txData(merged), t.id);
   audit(req, 'lancamento_alterado', 'transaction', t.id);
   res.json(get(`${TX_SELECT} WHERE t.id = ?`, t.id));
@@ -607,6 +621,10 @@ app.get('/api/audit', auth, adminOnly, (req, res) => {
   res.json(all(`SELECT a.*, u.name AS user_name FROM audit a LEFT JOIN users u ON u.id = a.user_id
     WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT 400`, ...args));
 });
+
+/* ---------- Módulos adicionais ---------- */
+require('./extra')(app, { all, get, run, tx, S, P, audit, fail, str, int, cents, auth, need, adminOnly, ip,
+  loadPatient, patientScope, shapePatient, apptScope, APPT_SELECT, TX_SELECT, localIso, settingsObj, safeDecrypt, conflict });
 
 /* ---------- Erros ---------- */
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));

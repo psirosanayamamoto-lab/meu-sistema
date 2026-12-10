@@ -123,6 +123,84 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 `);
 
+/* ---------- Evolução do esquema (migrações seguras) ---------- */
+function addColumn(table, col, def) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
+addColumn('patients', 'insurance', 'TEXT');
+addColumn('patients', 'insurance_number', 'TEXT');
+addColumn('patients', 'billing_mode', "TEXT DEFAULT 'sessao'");
+addColumn('patients', 'billing_amount_cents', 'INTEGER DEFAULT 0');
+addColumn('patients', 'billing_due_day', 'INTEGER');
+addColumn('appointments', 'room_id', 'INTEGER');
+addColumn('appointments', 'service_id', 'INTEGER');
+addColumn('appointments', 'group_id', 'INTEGER');
+addColumn('transactions', 'appointment_id', 'INTEGER');
+addColumn('transactions', 'billing_ref', 'TEXT');
+addColumn('transactions', 'payer', 'TEXT');
+addColumn('transactions', 'professional_id', 'INTEGER');
+addColumn('transactions', 'fiscal_status', "TEXT DEFAULT 'pendente'");
+addColumn('transactions', 'fiscal_type', 'TEXT');
+addColumn('transactions', 'fiscal_number', 'TEXT');
+addColumn('transactions', 'fiscal_date', 'TEXT');
+addColumn('users', 'split_percent', 'INTEGER DEFAULT 0');
+addColumn('users', 'cpf', 'TEXT');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS groups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  kind TEXT DEFAULT 'terapeutico',
+  description TEXT,
+  schedule TEXT,
+  professional_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS group_members (
+  group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+  PRIMARY KEY (group_id, patient_id)
+);
+CREATE TABLE IF NOT EXISTS services (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  description TEXT,
+  duration_min INTEGER NOT NULL DEFAULT 50,
+  price_cents INTEGER NOT NULL DEFAULT 0,
+  modality TEXT DEFAULT 'ambos',
+  online INTEGER NOT NULL DEFAULT 1,
+  active INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS rooms (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  hourly_rate_cents INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS booking_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  service_id INTEGER REFERENCES services(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  phone TEXT,
+  email TEXT,
+  modality TEXT,
+  preferred_start TEXT,
+  message TEXT,
+  status TEXT NOT NULL DEFAULT 'pendente',
+  patient_id INTEGER REFERENCES patients(id) ON DELETE SET NULL,
+  appointment_id INTEGER REFERENCES appointments(id) ON DELETE SET NULL,
+  ip TEXT,
+  handled_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  handled_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_tx_due ON transactions(due_date);
+CREATE INDEX IF NOT EXISTS idx_tx_appt ON transactions(appointment_id);
+`);
+
 function tx(fn) {
   db.exec('BEGIN');
   try { const r = fn(); db.exec('COMMIT'); return r; }

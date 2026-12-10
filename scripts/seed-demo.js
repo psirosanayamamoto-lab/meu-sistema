@@ -31,6 +31,19 @@ tx(() => {
     S.encrypt('Ansiedade relacionada ao trabalho, dificuldade de sono. (dado fictício)'), S.encrypt('Histórico fictício para demonstração.'),
     i === 2 || i === 5 ? 'infantil, orientação parental' : 'adulto, TCC').lastInsertRowid);
 
+  const svc1 = run(`INSERT INTO services (name,description,duration_min,price_cents,modality,online,sort) VALUES (?,?,?,?,?,?,?)`,
+    'Psicoterapia individual', 'Sessões semanais de psicoterapia para adultos e adolescentes.', 50, 22000, 'ambos', 1, 1).lastInsertRowid;
+  const svc2 = run(`INSERT INTO services (name,description,duration_min,price_cents,modality,online,sort) VALUES (?,?,?,?,?,?,?)`,
+    'Primeira consulta (acolhimento)', 'Conversa inicial para compreender a demanda e combinar o acompanhamento.', 50, 18000, 'ambos', 1, 0).lastInsertRowid;
+  run(`INSERT INTO services (name,description,duration_min,price_cents,modality,online,sort) VALUES (?,?,?,?,?,?,?)`,
+    'Orientação de carreira', 'Processo de desenvolvimento humano e orientação profissional.', 60, 25000, 'ambos', 1, 2);
+  run(`INSERT INTO services (name,description,duration_min,price_cents,modality,online,sort) VALUES (?,?,?,?,?,?,?)`,
+    'Consultoria para empresas', 'Programas de saúde emocional e desenvolvimento de equipes.', 90, 0, 'presencial', 0, 3);
+  const room1 = run(`INSERT INTO rooms (name,hourly_rate_cents) VALUES (?,?)`, 'Sala Oliva', 4500).lastInsertRowid;
+  const room2 = run(`INSERT INTO rooms (name,hourly_rate_cents) VALUES (?,?)`, 'Sala Areia', 4000).lastInsertRowid;
+  run(`UPDATE users SET split_percent = 60 WHERE id = ?`, psi);
+  run(`UPDATE patients SET insurance = 'Unimed', insurance_number = '0 000 000000000000 0' WHERE id = ?`, ids[1]);
+  run(`UPDATE patients SET billing_mode = 'mensal', billing_amount_cents = 80000, billing_due_day = 10 WHERE id = ?`, ids[6]);
   const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   for (let w = -3; w <= 2; w++) {
     ids.slice(0, 8).forEach((pid, i) => {
@@ -38,11 +51,13 @@ tx(() => {
       const h = 8 + (i * 2) % 10;
       const past = d < new Date(new Date().setHours(0, 0, 0, 0));
       const status = past ? (i === 3 && w === -1 ? 'faltou' : 'realizado') : (i % 3 === 0 ? 'confirmado' : 'agendado');
-      run(`INSERT INTO appointments (patient_id,professional_id,start,end,type,modality,status,created_by) VALUES (?,?,?,?,?,?,?,?)`,
-        pid, i % 4 === 3 ? psi : admin, at(d, h), at(d, h, 50), i === 5 ? 'orientacao' : 'sessao', i % 3 === 0 ? 'online' : 'presencial', status, admin);
-      if (past && status === 'realizado') {
-        run(`INSERT INTO transactions (kind,description,category,amount_cents,due_date,paid_at,status,method,patient_id,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-          'receita', `Sessão — ${names[i][0]}`, 'Sessões', 22000, iso(d), i % 4 ? iso(d) : null, i % 4 ? 'pago' : 'pendente', 'pix', pid, sec);
+      const aid = run(`INSERT INTO appointments (patient_id,professional_id,start,end,type,modality,status,created_by,room_id,service_id) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        pid, i % 4 === 3 ? psi : admin, at(d, h), at(d, h, 50), i === 5 ? 'orientacao' : 'sessao', i % 3 === 0 ? 'online' : 'presencial', status, admin,
+        i % 3 === 0 ? null : (i % 2 ? room1 : room2), svc1).lastInsertRowid;
+      if (past && status === 'realizado' && i !== 6) {
+        run(`INSERT INTO transactions (kind,description,category,amount_cents,due_date,paid_at,status,method,patient_id,created_by,appointment_id,payer,professional_id,billing_ref,fiscal_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          'receita', `Sessão ${iso(d).split('-').reverse().join('/')} — ${names[i][0]}`, 'Sessões', 22000, iso(d), i % 4 ? iso(d) : null, i % 4 ? 'pago' : 'pendente', 'pix', pid, sec,
+          aid, i === 1 ? 'Unimed' : 'particular', i % 4 === 3 ? psi : admin, `sessao:${aid}`, i % 4 && w < -1 ? 'emitido' : 'pendente');
       }
     });
   }
@@ -56,6 +71,14 @@ tx(() => {
     run(`INSERT INTO reports (patient_id,author_id,type,title,content_enc,private,session_date) VALUES (?,?,?,?,?,?,?)`, pid, admin, 'evolucao', `Sessão ${8 + i} — evolução`,
       S.encrypt('Demanda trazida na sessão:\nConteúdo fictício para demonstração.\n\nIntervenções / técnicas utilizadas:\nReestruturação cognitiva.\n\nEncaminhamentos:\nManter frequência semanal.'), i === 1 ? 1 : 0, iso(addDays(new Date(), -i * 3)));
   });
-  run(`INSERT OR REPLACE INTO settings (key,value) VALUES ('phone','(11) 0000-0000'), ('email','contato@exemplo.com')`);
+  const g = run(`INSERT INTO groups (name,kind,description,schedule,professional_id) VALUES (?,?,?,?,?)`,
+    'Grupo de manejo da ansiedade', 'terapeutico', 'Grupo terapêutico com 8 encontros.', 'Quintas, 19h', admin).lastInsertRowid;
+  [ids[0], ids[4], ids[6]].forEach((pid) => run('INSERT INTO group_members (group_id,patient_id) VALUES (?,?)', g, pid));
+  run(`INSERT INTO groups (name,kind,description,schedule,professional_id) VALUES (?,?,?,?,?)`, 'Liderança Humanizada — Empresa X', 'empresa', 'Programa de desenvolvimento de líderes.', 'Quinzenal', admin);
+  const nb = addDays(monday, 9);
+  run(`INSERT INTO booking_requests (service_id,name,phone,email,modality,preferred_start,message) VALUES (?,?,?,?,?,?,?)`,
+    svc2, 'Patrícia Gomes', '(11) 98888-0000', 'patricia@exemplo.com', 'online', at(nb, 10), 'Gostaria de iniciar terapia. (dado fictício)');
+  run(`INSERT INTO booking_requests (service_id,name,phone,modality,preferred_start) VALUES (?,?,?,?,?)`, svc1, 'Ricardo Alves', '(11) 97777-0000', 'presencial', at(addDays(nb, 1), 15));
+  run(`INSERT OR REPLACE INTO settings (key,value) VALUES ('phone','(11) 0000-0000'), ('email','contato@exemplo.com'), ('booking_enabled','1'), ('city','São Paulo')`);
 });
 console.log('Dados de demonstração criados.\n  admin@demo.local / Demo1234 (administração)\n  recepcao@demo.local / Demo1234 (secretaria)\n  parceira@demo.local / Demo1234 (psicóloga parceira)');
