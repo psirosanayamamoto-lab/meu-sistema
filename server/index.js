@@ -144,7 +144,7 @@ function settingsObj() {
     cover_quote: o.cover_quote || 'Cuidar da mente é cultivar o que há de mais humano em nós.',
     accent: o.accent || '#5d7052',
     phone: o.phone || '', email: o.email || '', address: o.address || '', document: o.document || '', city: o.city || '',
-    font_theme: o.font_theme || 'editorial',
+    font_theme: o.font_theme || 'marca',
     brand: brandMap(),
   };
 }

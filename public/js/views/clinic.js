@@ -7,7 +7,7 @@
   App.route('aparencia', {
     async render(el) {
       Object.keys(App.FONT_THEMES).forEach(App.loadFont);
-      const clinicDefault = App.state.settings.font_theme || 'editorial';
+      const clinicDefault = App.state.settings.font_theme || 'marca';
       const mine = localStorage.getItem('font_theme');
       const cur = App.currentFont();
       const size = localStorage.getItem('text_size') || 'normal';

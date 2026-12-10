@@ -265,10 +265,10 @@ App.loadFont = (key) => {
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = App.fontLink(key); l.dataset.font = key;
   document.head.appendChild(l);
 };
-App.currentFont = () => localStorage.getItem('font_theme') || (App.state.settings && App.state.settings.font_theme) || 'editorial';
+App.currentFont = () => localStorage.getItem('font_theme') || (App.state.settings && App.state.settings.font_theme) || 'marca';
 App.applyFont = (key = App.currentFont()) => {
-  const t = App.FONT_THEMES[key] || App.FONT_THEMES.editorial;
-  App.loadFont(App.FONT_THEMES[key] ? key : 'editorial');
+  const t = App.FONT_THEMES[key] || App.FONT_THEMES.marca;
+  App.loadFont(App.FONT_THEMES[key] ? key : 'marca');
   const r = document.documentElement.style;
   r.setProperty('--font-display', `'${t.display}', Georgia, serif`);
   r.setProperty('--font-ui', `'${t.ui}', system-ui, -apple-system, 'Segoe UI', sans-serif`);

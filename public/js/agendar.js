@@ -15,7 +15,7 @@
     const s = data; const logo = App.brand('cover', s);
     document.title = `${s.clinic_name} — Agendar atendimento`;
     App.updateFavicon(s);
-    App.applyFont(s.font_theme || 'editorial');
+    App.applyFont(s.font_theme || 'marca');
     App.$('#pub-root').innerHTML = `
       <header class="pub-hero">
         <div class="orb o1"></div><div class="orb o2"></div>
