@@ -241,3 +241,96 @@ App.dispatch = async () => {
   catch (e) { content.innerHTML = `<div class="card card-pad">${App.icon('alert')} ${esc(e.message)}</div>`; }
   window.scrollTo({ top: 0 });
 };
+
+/* ---------- Tipografia: temas de fontes ---------- */
+App.FONT_THEMES = {
+  editorial: { name: 'Editorial', desc: 'Clássica e elegante nos títulos, muito legível no texto.', display: 'Playfair Display', ui: 'Source Sans 3', w: 600,
+    css: 'family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Source+Sans+3:wght@400;500;600;700' },
+  classica: { name: 'Clássica', desc: 'Serifa refinada e delicada, com texto moderno.', display: 'Cormorant Garamond', ui: 'Manrope', w: 600,
+    css: 'family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700' },
+  contemporanea: { name: 'Contemporânea', desc: 'Serifa suave e atual, com texto geométrico e limpo.', display: 'Fraunces', ui: 'DM Sans', w: 500,
+    css: 'family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500;600;700' },
+  humanista: { name: 'Humanista', desc: 'Acolhedora: serifa de leitura com texto arredondado.', display: 'Lora', ui: 'Nunito Sans', w: 600,
+    css: 'family=Lora:ital,wght@0,500;0,600;1,500&family=Nunito+Sans:wght@400;600;700' },
+  marca: { name: 'Marca', desc: 'Em harmonia com a sua logo: capitulares clássicas e Montserrat.', display: 'Marcellus', ui: 'Montserrat', w: 400,
+    css: 'family=Marcellus&family=Montserrat:wght@400;500;600;700' },
+  moderna: { name: 'Moderna', desc: 'Toda em sem serifa, atual e tecnológica.', display: 'Plus Jakarta Sans', ui: 'Plus Jakarta Sans', w: 700,
+    css: 'family=Plus+Jakarta+Sans:wght@400;500;600;700' },
+  nitida: { name: 'Nítida', desc: 'Máxima nitidez em qualquer tela; ideal para uso intenso.', display: 'Inter', ui: 'Inter', w: 700,
+    css: 'family=Inter:wght@400;500;600;700' },
+};
+App.fontLink = (key) => `https://fonts.googleapis.com/css2?${App.FONT_THEMES[key].css}&display=swap`;
+App.loadFont = (key) => {
+  if (!App.FONT_THEMES[key] || document.querySelector(`link[data-font="${key}"]`)) return;
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = App.fontLink(key); l.dataset.font = key;
+  document.head.appendChild(l);
+};
+App.currentFont = () => localStorage.getItem('font_theme') || (App.state.settings && App.state.settings.font_theme) || 'editorial';
+App.applyFont = (key = App.currentFont()) => {
+  const t = App.FONT_THEMES[key] || App.FONT_THEMES.editorial;
+  App.loadFont(App.FONT_THEMES[key] ? key : 'editorial');
+  const r = document.documentElement.style;
+  r.setProperty('--font-display', `'${t.display}', Georgia, serif`);
+  r.setProperty('--font-ui', `'${t.ui}', system-ui, -apple-system, 'Segoe UI', sans-serif`);
+  r.setProperty('--display-weight', t.w);
+  document.documentElement.dataset.font = key;
+};
+App.applyTextSize = (v = localStorage.getItem('text_size') || 'normal') => { document.documentElement.dataset.size = v; };
+App.applyTextSize();
+
+/* ---------- Componentes reutilizáveis ---------- */
+App.pageHead = (title, sub, actions = '', crumb = '') => `<div class="page-head"><div>${crumb ? `<div class="crumb">${crumb}</div>` : ''}<h1>${esc(title)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
+App.kpis = (list) => list.map((k) => `<div class="card kpi" style="--c:${k.c || 'var(--accent)'}"><div class="k-ico">${App.icon(k.i || 'trend')}</div><div class="k-val">${k.v}</div><div class="k-lab">${esc(k.l)}</div></div>`).join('');
+/* barras horizontais: [{label, value, color, extra}] */
+App.hbars = (rows, fmt = (v) => v) => {
+  const max = Math.max(1, ...rows.map((r) => r.value || 0));
+  return rows.length ? `<div class="hbars">${rows.map((r) => `<div class="hb-row"><span class="hb-l" title="${esc(r.label)}">${esc(r.label)}</span>
+    <span class="hb-track"><span class="hb-fill" style="width:${(r.value || 0) / max * 100}%;--c:${r.color || 'var(--accent)'}"></span></span>
+    <span class="hb-v">${fmt(r.value || 0)}${r.extra ? ` <small class="faint">${esc(r.extra)}</small>` : ''}</span></div>`).join('')}</div>` : App.empty('activity', 'Sem dados no período.');
+};
+/* colunas empilhadas: series=[{key,label,color}], rows=[{label, ...valores}] */
+App.vbars = (rows, series, fmt = (v) => v) => {
+  const max = Math.max(1, ...rows.map((r) => series.reduce((s, x) => s + (r[x.key] || 0), 0)));
+  return `<div class="vbars">${rows.map((r) => `<div class="vb-col" title="${esc(r.label)}: ${series.map((s) => `${s.label} ${fmt(r[s.key] || 0)}`).join(' · ')}">
+    <div class="vb-stack">${series.map((s) => `<span style="height:${(r[s.key] || 0) / max * 100}%;background:${s.color}"></span>`).join('')}</div>
+    <small>${esc(r.label)}</small></div>`).join('')}</div>
+    <div class="legend" style="justify-content:center">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>`;
+};
+App.donut = (rows, total) => {
+  const sum = total || rows.reduce((s, r) => s + r.value, 0) || 1; let acc = 0;
+  const stops = rows.map((r) => { const a = acc; acc += r.value / sum * 100; return `${r.color} ${a}% ${acc}%`; }).join(',');
+  return `<div class="donut-wrap"><div class="donut" style="background:conic-gradient(${stops || 'var(--surface-3) 0 100%'})"><span><b>${sum}</b><small>total</small></span></div>
+    <div class="donut-leg">${rows.map((r) => `<div><i style="background:${r.color}"></i><span>${esc(r.label)}</span><b>${r.value}</b><small>${Math.round(r.value / sum * 100)}%</small></div>`).join('')}</div></div>`;
+};
+App.PALETTE = ['#5d7052', '#bfa274', '#6d8ea0', '#b86b5e', '#8fa57f', '#a28f6f', '#c39a4e', '#7d8f9c', '#9d9b87', '#3d4a35'];
+App.monthLabel = (ym) => { const [y, m] = ym.split('-'); return `${App.MONTHS[Number(m) - 1].slice(0, 3)}/${y.slice(2)}`; };
+App.monthInput = (id, value) => `<input class="input" type="month" id="${id}" value="${value}" style="width:auto">`;
+App.rangeInputs = (from, to) => `<div class="range"><input class="input" type="date" id="r-from" value="${from}"><span class="faint">até</span><input class="input" type="date" id="r-to" value="${to}"></div>`;
+App.monthBounds = (ym) => { const [y, m] = ym.split('-').map(Number); return [`${ym}-01`, `${ym}-${App.pad(new Date(y, m, 0).getDate())}`]; };
+App.download = async (path, filename) => {
+  const res = await fetch('/api' + path, { credentials: 'same-origin' });
+  if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Falha ao exportar.'); }
+  const blob = await res.blob(); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+App.tableCsv = (rows, cols, filename) => {
+  const cell = (v) => { const s = v == null ? '' : String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = `﻿${cols.map((c) => c[1]).join(';')}\n${rows.map((r) => cols.map((c) => cell(c[2] ? c[2](r) : r[c[0]])).join(';')).join('\n')}`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = filename; a.click();
+};
+App.extenso = (cents) => {
+  const u = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+  const d = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+  const c = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+  const tri = (n) => { if (n === 100) return 'cem'; const p = []; if (n >= 100) p.push(c[Math.floor(n / 100)]); n %= 100; if (n >= 20) { p.push(d[Math.floor(n / 10)] + (n % 10 ? ` e ${u[n % 10]}` : '')); } else if (n) p.push(u[n]); return p.join(' e '); };
+  const num = (n) => { if (!n) return 'zero'; const m = Math.floor(n / 1e6); const k = Math.floor((n % 1e6) / 1000); const r = n % 1000; const p = [];
+    if (m) p.push(m === 1 ? 'um milhão' : `${tri(m)} milhões`); if (k) p.push(k === 1 ? 'mil' : `${tri(k)} mil`); if (r) p.push(tri(r)); return p.join(p.length > 1 && r && (r < 100 || r % 100 === 0) ? ' e ' : ' '); };
+  const reais = Math.floor(cents / 100); const cv = cents % 100;
+  return `${reais ? `${num(reais)} ${reais === 1 ? 'real' : 'reais'}` : ''}${reais && cv ? ' e ' : ''}${cv ? `${num(cv)} centavo${cv === 1 ? '' : 's'}` : ''}` || 'zero real';
+};
+App.DICT.billingMode = { sessao: 'Por sessão realizada', mensal: 'Mensalidade fixa', pacote: 'Pacote mensal', isento: 'Isento / social' };
+App.DICT.groupKind = { terapeutico: 'Grupo terapêutico', empresa: 'Empresa / consultoria', familia: 'Família', orientacao: 'Orientação / oficina', outro: 'Outro' };
+App.DICT.bookingStatus = { pendente: ['Pendente', 'var(--amber)'], aprovada: ['Aprovada', 'var(--teal)'], recusada: ['Recusada', 'var(--text-3)'] };
+App.DICT.payStatus = { pago: ['Pago', 'var(--teal)'], pendente: ['A receber', 'var(--amber)'], mensal: ['Mensalidade', 'var(--sky)'], sem_cobranca: ['Sem cobrança', 'var(--rose)'] };
+App.DICT.fiscalType = { receita_saude: 'Receita Saúde', nota_fiscal: 'Nota fiscal' };

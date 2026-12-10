@@ -56,6 +56,8 @@
       ${App.field('E-mail de acesso *', 'email', u.email, { type: 'email', attrs: 'required autocomplete="off"' })}
       ${App.field('Função / cargo', 'title', u.title, { ph: 'Ex.: Psicóloga parceira, Secretária' })}
       ${App.field('Registro profissional', 'register_number', u.register_number, { ph: 'Ex.: CRP 06/123456' })}
+      ${App.field('CPF (para recibos)', 'cpf', u.cpf, { ph: '000.000.000-00' })}
+      ${App.field('Repasse ao profissional (%)', 'split_percent', u.split_percent || '', { type: 'number', attrs: 'min="0" max="100" step="0.5"', hint: 'Percentual dos recebimentos destinado a este(a) profissional.' })}
       ${!editing ? `<div class="field span-2"><label>Senha inicial *</label><div style="display:flex;gap:8px">
         <input class="input" name="password" value="${genPassword()}" required minlength="8" autocomplete="off" style="font-family:monospace">
         <button type="button" class="btn" id="us-gen" title="Gerar outra">${icon('sparkle')}</button></div>

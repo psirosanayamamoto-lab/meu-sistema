@@ -236,6 +236,15 @@ module.exports = function extra(app, c) {
   /* =====================================================================
      SESSÕES: cobrança rápida
      ===================================================================== */
+  app.put('/api/appointments/:id/status', auth, need('agenda', 'edit'), (req, res) => {
+    const sc = apptScope(req);
+    const a = get(`SELECT a.id FROM appointments a WHERE a.id = ? AND ${sc.sql}`, int(req.params.id), ...sc.args) || fail(404, 'Atendimento não encontrado.');
+    const st = String(req.body?.status || '');
+    if (!['agendado', 'confirmado', 'realizado', 'faltou', 'cancelado', 'remarcado'].includes(st)) fail(400, 'Situação inválida.');
+    run(`UPDATE appointments SET status = ? WHERE id = ?`, st, a.id);
+    audit(req, 'atendimento_status', 'appointment', a.id, st);
+    res.json(get(`${APPT_SELECT} WHERE a.id = ?`, a.id));
+  });
   app.post('/api/appointments/:id/charge', auth, need('financeiro', 'edit'), (req, res) => {
     const sc = apptScope(req);
     const a = get(`${APPT_SELECT} WHERE a.id = ? AND ${sc.sql}`, int(req.params.id), ...sc.args) || fail(404, 'Atendimento não encontrado.');

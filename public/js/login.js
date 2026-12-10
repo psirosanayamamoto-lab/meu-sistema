@@ -18,6 +18,8 @@
     let pub = { clinic_name: 'Rosana Yamamoto', tagline: 'Psicologia & Consultoria', brand: {}, cover_quote: '', needs_setup: false };
     try { pub = await App.api('/public', { allow401: true }); } catch { /* usa padrão */ }
     App.applyAccent(pub.accent);
+    App.state.settings = App.state.settings || { font_theme: pub.font_theme };
+    App.applyFont(localStorage.getItem('font_theme') || pub.font_theme || 'editorial');
     App.updateFavicon(pub);
     document.title = `${pub.clinic_name} — Acesso`;
     const coverLogo = App.brand('cover', pub);

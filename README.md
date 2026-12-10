@@ -18,6 +18,18 @@ Sistema web para gestão de consultório de psicologia, com capa de login person
 
 Busca rápida: **Ctrl + K** (ou a tecla **/**) encontra pacientes e qualquer função.
 
+## Menu e módulos
+
+- **Clientes** — cadastrar, listar clientes e **grupos** (terapêuticos, empresas, famílias, oficinas).
+- **Agenda** — agenda geral, **sessões por dia** (presença, falta e pagamento em um clique) e **solicitações de agendamento** vindas da página pública.
+- **Prontuário** — evoluções e relatórios sigilosos (criptografados).
+- **Financeiro** — painel, receitas, despesas, extrato, fluxo de caixa; cobranças geradas e configuração por cliente (por sessão, mensalidade, pacote, isento); controle de emissão de **Receita Saúde** e **nota fiscal**; repasses de convênio, a profissionais (percentual) e alocação de sala; recibos.
+- **Relatórios** — dashboards de clientes, sessões, relacionamento e atendimento; pagamento de sessões, recibo anual (IRPF), financeiro por paciente e lista de sessões.
+- **Marketing** — meus serviços, página pública e agendamento online em `/agendar`.
+- **Minha clínica** — meus dados, aparência e fontes (7 estilos tipográficos), identidade visual, equipe e acessos, salas, exportar/importar registros (CSV) e logs do sistema.
+
+Observação: Receita Saúde e NFS-e não são emitidas pelo sistema (não há integração oficial); o sistema controla quais pagamentos já tiveram o documento emitido e leva ao site oficial.
+
 ## Permissões por campo
 
 O servidor aplica as permissões: os dados que uma pessoa não pode ver nem chegam ao navegador dela.

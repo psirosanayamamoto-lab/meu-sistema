@@ -26,6 +26,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.get('/agendar', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'agendar.html')));
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'index.html' }));
 
 /* ---------- Utilidades ---------- */

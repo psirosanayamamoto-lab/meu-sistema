@@ -12,12 +12,13 @@
     App.state.user = me.user;
     App.state.settings = me.settings;
     App.applyAccent(me.settings.accent);
+    App.applyFont();
     App.updateFavicon();
     document.title = me.settings.clinic_name;
     await Promise.all([App.refreshProfessionals(), App.get('/meta').then((m) => { App.state.meta = m; })]);
     App.renderShell();
     if (!location.hash || location.hash === '#/') {
-      location.replace(`#/${App.can('dashboard') ? 'painel' : (App.NAV.flatMap((g) => g.items).find((i) => (i.admin ? App.isAdmin() : App.can(i.perm))) || { id: 'conta' }).id}`);
+      location.replace(`#/${App.firstRoute()}`);
     }
     await App.dispatch();
     if (me.user.must_change_password) {

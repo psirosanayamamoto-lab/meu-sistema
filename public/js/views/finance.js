@@ -12,7 +12,7 @@
       <td class="hide-sm">${esc(App.DICT.method[t.method] || '—')}</td>
       <td>${App.badge(App.DICT.txStatus, t.status === 'pendente' && t.due_date < App.isoDate(new Date()) ? 'pendente' : t.status)}${t.status === 'pendente' && t.due_date < App.isoDate(new Date()) ? ' <span class="badge plain" style="--c:var(--rose)">vencido</span>' : ''}</td>
       <td class="num" style="font-weight:700;color:${t.kind === 'despesa' ? 'var(--rose)' : 'var(--teal)'}">${t.kind === 'despesa' ? '−' : '+'} ${App.money(t.amount_cents)}</td>
-      ${App.can('financeiro', 'edit') ? `<td class="num">${t.status === 'pendente' ? `<button class="btn sm" data-pay="${t.id}">${icon('check', 'sm')} Baixar</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table>`
+      ${App.can('financeiro', 'edit') ? `<td class="num">${t.status === 'pendente' ? `<button class="btn sm" data-pay="${t.id}">${icon('check', 'sm')} Baixar</button>` : t.kind === 'receita' && t.status === 'pago' ? `<a class="btn sm ghost" href="#/recibo/${t.id}" title="Emitir recibo">${icon('print', 'sm')} Recibo</a>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table>`
     : App.empty('wallet', 'Nenhum lançamento.'));
 
   App.bindTxTable = (root, list, reload) => {
@@ -23,6 +23,7 @@
         try { await App.put(`/transactions/${pay.dataset.pay}`, { status: 'pago', paid_at: App.isoDate(new Date()) }); App.toast('Pagamento registrado.'); reload(); } catch (ex) { App.handle(ex); }
         return;
       }
+      if (e.target.closest('a[href^="#/recibo"]')) return;
       const tr = e.target.closest('[data-tx]');
       if (tr && App.can('financeiro', 'edit')) App.openTransaction(list.find((t) => t.id === Number(tr.dataset.tx)), reload);
     };

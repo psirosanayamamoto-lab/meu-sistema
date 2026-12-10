@@ -3,25 +3,83 @@
 (function () {
   const { esc, icon } = App;
 
+  /* Menu principal — itens com "href" são telas; com "act" são ações rápidas.
+     perm: [chave, nível]; admin: somente administração. */
   App.NAV = [
-    { group: 'Principal', items: [
-      { id: 'painel', label: 'Painel', icon: 'home', perm: 'dashboard', key: 'G P' },
-      { id: 'agenda', label: 'Agenda', icon: 'calendar', perm: 'agenda', key: 'G A' },
+    { id: 'painel', label: 'Painel', icon: 'home', href: 'painel', perm: ['dashboard'] },
+    { id: 'clientes', label: 'Clientes', icon: 'users', items: [
+      { label: 'Cadastrar cliente', act: () => App.openPatientForm(null, (r) => r && r.id && App.go(`#/pacientes/${r.id}`)), perm: ['pacientes', 'edit'] },
+      { label: 'Listar clientes', href: 'pacientes', perm: ['pacientes'] },
+      { label: 'Listar grupos', href: 'grupos', perm: ['pacientes'] },
     ] },
-    { group: 'Clínico', items: [
-      { id: 'pacientes', label: 'Pacientes', icon: 'users', perm: 'pacientes', key: 'G C' },
-      { id: 'relatorios', label: 'Relatórios', icon: 'file', perm: 'relatorios', lock: true, key: 'G R' },
+    { id: 'agenda', label: 'Agenda', icon: 'calendar', items: [
+      { label: 'Agenda geral', href: 'agenda', perm: ['agenda'] },
+      { label: 'Sessões por dia', href: 'sessoes-dia', perm: ['agenda'] },
+      { label: 'Solicitações de agendamento', href: 'solicitacoes', perm: ['agenda', 'edit'], badge: 'booking' },
     ] },
-    { group: 'Gestão', items: [
-      { id: 'financeiro', label: 'Financeiro', icon: 'wallet', perm: 'financeiro', key: 'G F' },
+    { id: 'prontuario', label: 'Prontuário', icon: 'file', href: 'relatorios', perm: ['relatorios'], lock: true },
+    { id: 'financeiro', label: 'Financeiro', icon: 'wallet', items: [
+      { section: 'Transações' },
+      { label: 'Painel financeiro', href: 'financeiro', perm: ['financeiro'] },
+      { label: 'Receitas', href: 'lancamentos/receita', perm: ['financeiro'] },
+      { label: 'Despesas', href: 'lancamentos/despesa', perm: ['financeiro'] },
+      { label: 'Extrato', href: 'extrato', perm: ['financeiro'] },
+      { label: 'Fluxo de caixa', href: 'fluxo-caixa', perm: ['financeiro'] },
+      { section: 'Cobranças' },
+      { label: 'Cobranças geradas', href: 'cobrancas', perm: ['financeiro'] },
+      { label: 'Configuração por cliente', href: 'cobrancas-config', perm: ['financeiro'] },
+      { section: 'Documento fiscal' },
+      { label: 'Receita Saúde', href: 'fiscal/receita_saude', perm: ['financeiro'] },
+      { label: 'Nota fiscal', href: 'fiscal/nota_fiscal', perm: ['financeiro'] },
+      { section: 'Repasses' },
+      { label: 'Repasse de convênio', href: 'repasses/convenio', perm: ['financeiro'] },
+      { label: 'Repasse a profissionais', href: 'repasses/profissionais', perm: ['financeiro'] },
+      { label: 'Alocação de sala', href: 'repasses/salas', perm: ['financeiro'] },
     ] },
-    { group: 'Administração', admin: true, items: [
-      { id: 'equipe', label: 'Equipe e acessos', icon: 'shield', admin: true },
-      { id: 'auditoria', label: 'Auditoria', icon: 'activity', admin: true },
-      { id: 'configuracoes', label: 'Identidade e ajustes', icon: 'settings', admin: true },
+    { id: 'relatorios-g', label: 'Relatórios', icon: 'activity', items: [
+      { section: 'Dashboards' },
+      { label: 'Clientes', href: 'indicadores/clientes', perm: ['indicadores'] },
+      { label: 'Agendamento e sessões', href: 'indicadores/sessoes', perm: ['indicadores'] },
+      { label: 'Relacionamento com cliente', href: 'indicadores/relacionamento', perm: ['indicadores'] },
+      { section: 'Financeiro' },
+      { label: 'Pagamento de sessões', href: 'indicadores/pagamentos', perm: ['financeiro'] },
+      { label: 'Recibo anual (IRPF)', href: 'recibo-anual', perm: ['financeiro'] },
+      { label: 'Financeiro por paciente', href: 'indicadores/financeiro-paciente', perm: ['financeiro'] },
+      { section: 'Sessões' },
+      { label: 'Anotações de sessões', href: 'relatorios', perm: ['relatorios'], lock: true },
+      { label: 'Sessões', href: 'sessoes', perm: ['agenda'] },
+      { label: 'Atendimento', href: 'indicadores/atendimento', perm: ['indicadores'] },
+    ] },
+    { id: 'marketing', label: 'Marketing', icon: 'sparkle', items: [
+      { label: 'Meus serviços', href: 'servicos', perm: ['marketing'] },
+      { label: 'Página pública', href: 'pagina-publica', perm: ['marketing'] },
+      { label: 'Agendamento online', href: 'agendamento-online', perm: ['marketing'] },
+    ] },
+    { id: 'clinica', label: 'Minha clínica', icon: 'settings', items: [
+      { label: 'Meus dados', href: 'conta' },
+      { label: 'Aparência e fontes', href: 'aparencia' },
+      { label: 'Identidade visual', href: 'configuracoes', admin: true },
+      { label: 'Equipe e acessos', href: 'equipe', admin: true },
+      { label: 'Salas', href: 'salas', admin: true },
+      { label: 'Exportar registros', href: 'exportar', admin: true },
+      { label: 'Importar registros', href: 'importar', admin: true },
+      { label: 'Logs do sistema', href: 'auditoria', admin: true },
     ] },
   ];
-  const visible = (it) => (it.admin ? App.isAdmin() : App.can(it.perm));
+  const visible = (it) => (it.admin ? App.isAdmin() : !it.perm || App.can(it.perm[0], it.perm[1]));
+  /* itens visíveis de um grupo, sem títulos de seção vazios */
+  const groupItems = (g) => {
+    const out = []; let sec = null;
+    for (const it of g.items) {
+      if (it.section) { sec = it; continue; }
+      if (!visible(it)) continue;
+      if (sec) { out.push(sec); sec = null; }
+      out.push(it);
+    }
+    return out;
+  };
+  App.navFlat = () => App.NAV.flatMap((g) => (g.items ? groupItems(g).filter((i) => i.href).map((i) => ({ ...i, group: g.label, icon: g.icon })) : visible(g) ? [{ ...g }] : []));
+  App.firstRoute = () => (App.navFlat().find((i) => i.href) || { href: 'conta' }).href;
 
   App.ACTIONS = [
     { label: 'Novo agendamento', icon: 'calendar', perm: ['agenda', 'edit'], run: () => App.openAppointment() },
@@ -42,14 +100,7 @@
           <span class="mark"><img src="${esc(App.logoSrc('sidebar'))}" alt=""></span>
           <div><div class="n">${esc(s.clinic_name)}</div><div class="t">${esc(s.tagline)}</div></div>`}
         </a>
-        <nav class="sb-nav">
-          ${App.NAV.map((g) => {
-            const items = g.items.filter(visible);
-            if (!items.length) return '';
-            return `<div class="sb-group">${esc(g.group)}</div>` + items.map((it) =>
-              `<a class="sb-link" href="#/${it.id}" data-nav="${it.id}">${icon(it.icon)}<span>${esc(it.label)}</span>${it.lock ? `<span class="lock" title="Área sigilosa">${icon('lock', 'sm')}</span>` : ''}</a>`).join('');
-          }).join('')}
-        </nav>
+        <nav class="sb-nav" id="sb-nav">${App.renderNav()}</nav>
         <div class="sb-user">
           <div class="avatar" style="--c:${esc(u.color)}">${esc(App.initials(u.name))}</div>
           <div class="who"><b>${esc(u.name)}</b><span>${u.role === 'admin' ? 'Administração' : esc(u.title || 'Colaborador(a)')}</span></div>
@@ -73,10 +124,11 @@
       </div>
     </div>`;
 
+    App.bindNav(); App.refreshBadges();
     App.$('#logout-btn').onclick = App.logout;
     App.$('#menu-btn').onclick = () => App.$('#shell').classList.toggle('nav-open');
     App.$('#shell').addEventListener('click', (e) => {
-      if (e.target.closest('.sb-link') || e.target === App.$('#shell')) App.$('#shell').classList.remove('nav-open');
+      if (e.target.closest('a.sb-link, a.sb-sub') || e.target === App.$('#shell')) App.$('#shell').classList.remove('nav-open');
     });
     App.$('#search-btn').onclick = App.openPalette;
     App.$('#theme-btn').onclick = (e) => { App.toggleTheme(); e.currentTarget.innerHTML = icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon'); };
@@ -106,7 +158,57 @@
     setTimeout(() => document.addEventListener('click', function off() { m.remove(); document.removeEventListener('click', off); }), 0);
   };
 
-  App.highlightNav = (name) => App.$$('.sb-link').forEach((a) => a.classList.toggle('active', a.dataset.nav === name));
+  App.renderNav = () => {
+    const open = localStorage.getItem('nav_open') || '';
+    return App.NAV.map((g) => {
+      if (!g.items) return visible(g) ? `<a class="sb-link top" href="#/${g.href}" data-nav="${g.href}">${icon(g.icon)}<span>${esc(g.label)}</span>${g.lock ? `<span class="lock" title="Área sigilosa">${icon('lock', 'sm')}</span>` : ''}</a>` : '';
+      const items = groupItems(g); if (!items.length) return '';
+      return `<div class="sb-acc ${open === g.id ? 'open' : ''}" data-acc="${g.id}">
+        <button class="sb-link sb-acc-head" type="button">${icon(g.icon)}<span>${esc(g.label)}</span>${items.some((i) => i.badge) ? '<span class="sb-badge" data-badge-group hidden></span>' : ''}<svg class="icon sm chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <div class="sb-acc-body"><div>${items.map((it) => (it.section ? `<div class="sb-sec">${esc(it.section)}</div>`
+          : it.act ? `<button type="button" class="sb-sub" data-act="${esc(it.label)}">${icon('plus', 'sm')}<span>${esc(it.label)}</span></button>`
+          : `<a class="sb-sub" href="#/${it.href}" data-nav="${it.href}"><span>${esc(it.label)}</span>${it.lock ? icon('lock', 'sm lock') : ''}${it.badge ? '<span class="sb-badge" data-badge hidden></span>' : ''}</a>`)).join('')}</div></div></div>`;
+    }).join('');
+  };
+  App.bindNav = () => {
+    const nav = App.$('#sb-nav');
+    nav.onclick = (e) => {
+      const head = e.target.closest('.sb-acc-head');
+      if (head) {
+        const acc = head.parentElement; const willOpen = !acc.classList.contains('open');
+        App.$$('.sb-acc', nav).forEach((x) => x.classList.toggle('open', willOpen && x === acc));
+        localStorage.setItem('nav_open', willOpen ? acc.dataset.acc : '');
+        return;
+      }
+      const act = e.target.closest('[data-act]');
+      if (act) {
+        const it = App.NAV.flatMap((g) => g.items || []).find((i) => i.label === act.dataset.act);
+        if (it) it.act();
+        App.$('#shell').classList.toggle('nav-open', false);
+      }
+    };
+  };
+  App.refreshBadges = async () => {
+    if (!App.can('agenda', 'edit')) return;
+    try {
+      const { pending } = await App.get('/booking-requests/count');
+      App.$$('[data-badge],[data-badge-group]').forEach((b) => { b.hidden = !pending; b.textContent = pending; });
+    } catch { /* ignora */ }
+  };
+  App.highlightNav = () => {
+    const path = location.hash.replace(/^#\/?/, '') || 'painel';
+    let best = null;
+    App.$$('#sb-nav [data-nav]').forEach((a) => {
+      a.classList.toggle('active', false);
+      const n = a.dataset.nav;
+      if ((path === n || path.startsWith(`${n}/`)) && (!best || n.length > best.dataset.nav.length)) best = a;
+    });
+    if (best) {
+      best.classList.add('active');
+      const acc = best.closest('.sb-acc');
+      if (acc) { App.$$('.sb-acc').forEach((x) => x.classList.toggle('open', x === acc)); localStorage.setItem('nav_open', acc.dataset.acc); }
+    }
+  };
 
   App.logout = async () => {
     try { await App.post('/logout'); } catch { /* ignora */ }
@@ -116,7 +218,7 @@
   /* ---------- Paleta de comandos (Ctrl+K) ---------- */
   App.openPalette = () => {
     if (App.$('.palette')) return;
-    const nav = App.NAV.flatMap((g) => g.items.filter(visible).map((it) => ({ group: 'Ir para', label: it.label, icon: it.icon, hint: g.group, run: () => App.go(`#/${it.id}`) })));
+    const nav = App.navFlat().map((it) => ({ group: 'Ir para', label: it.label, icon: it.icon, hint: it.group && it.group !== it.label ? it.group : '', run: () => App.go(`#/${it.href}`) }));
     const acts = App.ACTIONS.filter(actionAllowed).map((a) => ({ group: 'Ações rápidas', label: a.label, icon: a.icon, run: a.run }));
     const base = [...acts, ...nav, { group: 'Ir para', label: 'Minha conta e senha', icon: 'key', run: () => App.go('#/conta') }];
     let patients = null; let sel = 0; let results = base;

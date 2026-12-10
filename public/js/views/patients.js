@@ -180,7 +180,14 @@
         ${App.field('Contato de emergência', 'emergency_contact', p.emergency_contact, { cls: 'span-2', ph: 'Nome, vínculo e telefone' })}`)}
 
       ${App.can('financeiro') ? `<div class="form-section">${icon('wallet', 'sm')} Financeiro</div>
-        ${group('financeiro', 'Financeiro', App.field('Valor da sessão (R$)', 'session_fee_cents', p.session_fee_cents ? (p.session_fee_cents / 100).toFixed(2) : '', { type: 'number', attrs: 'step="0.01" min="0"' }))}` : ''}
+        ${group('financeiro', 'Financeiro', `
+          ${App.field('Valor da sessão (R$)', 'session_fee_cents', p.session_fee_cents ? (p.session_fee_cents / 100).toFixed(2) : '', { type: 'number', attrs: 'step="0.01" min="0"' })}
+          ${App.selectField('Forma de cobrança', 'billing_mode', App.options(App.DICT.billingMode, p.billing_mode || 'sessao'))}
+          ${App.field('Valor mensal / pacote (R$)', 'billing_amount_cents', p.billing_amount_cents ? (p.billing_amount_cents / 100).toFixed(2) : '', { type: 'number', attrs: 'step="0.01" min="0"', hint: 'Usado em mensalidade ou pacote.' })}
+          ${App.field('Dia de vencimento', 'billing_due_day', p.billing_due_day, { type: 'number', attrs: 'min="1" max="28"', ph: '1 a 28' })}
+          ${App.field('Convênio / pagador', 'insurance', p.insurance, { ph: 'Deixe vazio se particular', attrs: 'list="ins-list"' })}
+          ${App.field('Nº da carteirinha', 'insurance_number', p.insurance_number)}
+          <datalist id="ins-list"><option value="Unimed"><option value="Bradesco Saúde"><option value="SulAmérica"><option value="Amil"><option value="Porto Seguro Saúde"><option value="Cassi"></datalist>`)}` : ''}
 
       <div class="form-section" id="sec-clinico">${icon('lock', 'sm')} Anamnese — sigiloso</div>
       ${group('pacientes.clinico', 'Dados clínicos (anamnese)', `

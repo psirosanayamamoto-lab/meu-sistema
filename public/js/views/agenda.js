@@ -133,6 +133,36 @@
   });
 
   /* ---------- Modal de agendamento ---------- */
+  /* listas auxiliares (serviços, salas, grupos) com cache curto */
+  let lkCache = null; let lkAt = 0;
+  App.lookups = async (force) => {
+    if (!force && lkCache && Date.now() - lkAt < 60e3) return lkCache;
+    const safe = (p) => App.get(p).catch(() => []);
+    const [services, rooms, groups] = await Promise.all([safe('/services'), safe('/rooms'), App.can('pacientes') ? safe('/groups') : []]);
+    lkCache = { services, rooms, groups }; lkAt = Date.now(); return lkCache;
+  };
+  App.invalidateLookups = () => { lkCache = null; };
+
+  /* Cobrança rápida da sessão: pago agora ou a receber */
+  App.chargeSession = (a, onSaved) => {
+    App.modal({
+      title: 'Pagamento da sessão', icon: 'wallet',
+      body: `<form id="ch-form" class="grid-2">
+        <div class="span-2 muted" style="font-size:13.5px">${esc(a.patient_name || '')} · ${App.fmtDateTime(a.start)}</div>
+        ${App.field('Valor (R$)', 'amount', ((a.patient_fee_cents || 0) / 100).toFixed(2), { type: 'number', attrs: 'step="0.01" min="0"' })}
+        ${App.selectField('Forma de pagamento', 'method', App.options(App.DICT.method, 'pix'))}
+        ${App.field('Data do pagamento', 'paid_at', App.isoDate(new Date()), { type: 'date' })}
+      </form>`,
+      foot: `<button class="btn" data-close>Cancelar</button><button class="btn" id="ch-pend">${icon('clock')} Lançar a receber</button><button class="btn primary" id="ch-paid">${icon('check')} Pago</button>`,
+      onMount(m, close) {
+        const go = (status) => async (e) => {
+          try { await App.busy(e.currentTarget, () => App.post(`/appointments/${a.id}/charge`, { ...App.formData(m.querySelector('#ch-form')), status })); close(); App.toast(status === 'pago' ? 'Pagamento registrado.' : 'Cobrança lançada.'); onSaved && onSaved(); } catch (ex) { App.handle(ex); }
+        };
+        m.querySelector('#ch-paid').onclick = go('pago'); m.querySelector('#ch-pend').onclick = go('pendente');
+      },
+    });
+  };
+
   App.openAppointment = async (appt, onSaved) => {
     appt = appt || {};
     const editing = !!appt.id;
@@ -141,6 +171,8 @@
     const start = App.parse(appt.start) || (() => { const d = new Date(); d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0); return d; })();
     const dur = appt.end ? Math.round((App.parse(appt.end) - App.parse(appt.start)) / 6e4) : 50;
     const pOpts = await App.patientOptions(appt.patient_id);
+    const lk = await App.lookups();
+    const opt = (list, sel, blank) => `<option value="">${esc(blank)}</option>` + list.filter((x) => x.active !== 0 || x.id === sel).map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
     const dis = canEdit ? '' : 'disabled';
 
     const body = `<form id="ap-form" class="grid-2">
@@ -156,11 +188,15 @@
       ${App.selectField('Modalidade', 'modality', App.options(App.DICT.modality, appt.modality || 'presencial'), { attrs: dis })}
       ${seesAll ? App.selectField('Profissional', 'professional_id', App.profOptions(appt.professional_id || App.state.user.id), { attrs: dis }) : ''}
       ${App.selectField('Situação', 'status', App.options(Object.fromEntries(Object.entries(App.DICT.apptStatus).map(([k, v]) => [k, v[0]])), appt.status || 'agendado'), { attrs: dis })}
+      ${lk.services.length ? App.selectField('Serviço', 'service_id', opt(lk.services, appt.service_id, '—'), { attrs: dis }) : ''}
+      ${lk.rooms.length ? App.selectField('Sala', 'room_id', opt(lk.rooms, appt.room_id, 'Sem sala / online'), { attrs: dis }) : ''}
+      ${lk.groups.length ? App.selectField('Grupo (atendimento em grupo)', 'group_id', opt(lk.groups, appt.group_id, '— Nenhum —'), { attrs: dis }) : ''}
       ${!editing && canEdit ? App.selectField('Repetir semanalmente', 'repeat_weeks', [0, 4, 8, 12, 24, 52].map((n) => `<option value="${n}">${n ? `Por mais ${n} semanas` : 'Não repetir'}</option>`).join('')) : ''}
       ${App.areaField('Observações administrativas', 'notes', appt.notes, { cls: 'span-2', rows: 2, ph: 'Não registre aqui conteúdo clínico — use Relatórios.' })}
     </form>`;
     const foot = `${editing && canEdit ? `<button class="btn danger left" id="ap-del">${icon('trash')} Excluir</button>` : ''}
       ${editing && appt.patient_id && App.can('relatorios', 'edit') ? `<button class="btn ${canEdit ? '' : 'left'}" id="ap-rep">${icon('file')} Registrar evolução</button>` : ''}
+      ${editing && appt.patient_id && App.can('financeiro', 'edit') && appt.payment_status !== 'pago' ? `<button class="btn ${canEdit ? '' : 'left'}" id="ap-charge">${icon('wallet')} ${appt.payment_status ? 'Registrar pagamento' : 'Cobrar sessão'}</button>` : ''}
       <button class="btn" data-close>${canEdit ? 'Cancelar' : 'Fechar'}</button>
       ${canEdit ? `<button class="btn primary" id="ap-save">${icon('check')} ${editing ? 'Salvar' : 'Agendar'}</button>` : ''}`;
 
@@ -190,6 +226,13 @@
           if (!await App.confirm('Excluir atendimento', 'Este agendamento será removido definitivamente. Para manter histórico, prefira marcar como "Cancelado".', { okText: 'Excluir', danger: true })) return;
           try { await App.del(`/appointments/${appt.id}`); close(); App.toast('Atendimento excluído.'); onSaved && onSaved(); } catch (ex) { App.handle(ex); }
         };
+        const svcSel = f.querySelector('[name=service_id]');
+        if (svcSel) svcSel.onchange = () => {
+          const sv = lk.services.find((x) => x.id === Number(svcSel.value)); const dSel = f.querySelector('[name=duration]');
+          if (sv && dSel) { if (![...dSel.options].some((o) => Number(o.value) === sv.duration_min)) dSel.insertAdjacentHTML('beforeend', `<option value="${sv.duration_min}">${sv.duration_min} min</option>`); dSel.value = sv.duration_min; }
+        };
+        const ch = m.querySelector('#ap-charge');
+        if (ch) ch.onclick = () => { close(); App.chargeSession(appt, onSaved); };
         const rep = m.querySelector('#ap-rep');
         if (rep) rep.onclick = () => { close(); App.openReportEditor({ patient_id: appt.patient_id, session_date: appt.start.slice(0, 10), type: 'evolucao' }); };
       },

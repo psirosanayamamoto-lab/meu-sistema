@@ -20,7 +20,7 @@ tx(() => {
   const sec = run(`INSERT INTO users (name,email,password_hash,role,title,color,permissions) VALUES (?,?,?,?,?,?,?)`,
     'Camila Duarte', 'recepcao@demo.local', S.hashPassword('Demo1234'), 'colaborador', 'Secretária', '#a28f6f', JSON.stringify(P.PRESETS.secretaria.permissions)).lastInsertRowid;
   const psi = run(`INSERT INTO users (name,email,password_hash,role,title,register_number,color,permissions) VALUES (?,?,?,?,?,?,?,?)`,
-    'Marina Alves', 'parceira@demo.local', S.hashPassword('Demo1234'), 'colaborador', 'Psicóloga parceira', 'CRP 00/111111', '#4b9fe0', JSON.stringify(P.PRESETS.psicologo.permissions)).lastInsertRowid;
+    'Marina Alves', 'parceira@demo.local', S.hashPassword('Demo1234'), 'colaborador', 'Psicóloga parceira', 'CRP 00/111111', '#6d8ea0', JSON.stringify(P.PRESETS.psicologo.permissions)).lastInsertRowid;
 
   const names = [['Ana Beatriz Moreira', 'feminino', '1991-12-14'], ['Bruno Henrique Lima', 'masculino', '1985-03-02'], ['Carolina Souza', 'feminino', '2012-12-21'],
     ['Daniel Ferreira', 'masculino', '1978-07-30'], ['Eduarda Rocha', 'feminino', '1999-12-05'], ['Felipe Nakamura', 'masculino', '2015-05-11'],
