@@ -1,0 +1,94 @@
+# Sistema de Gestão Clínica — Psicologia & Desenvolvimento Humano
+
+Sistema web para gestão de consultório de psicologia, com capa de login personalizada pela sua identidade visual, acessos individuais para colaboradores e parceiros e **controle fino de permissões** para proteger informações sigilosas.
+
+## Funcionalidades
+
+| Módulo | O que faz |
+|---|---|
+| **Capa e login** | Tela de entrada com a sua logo e identidade. Cada pessoa tem e-mail e senha próprios. Bloqueio após tentativas erradas. |
+| **Painel** | Agenda do dia, indicadores, aniversariantes e últimos registros, com atalhos rápidos. |
+| **Agenda** | Visões de dia, semana e lista; cores por profissional; sessões recorrentes; aviso de conflito de horário; presencial ou online. |
+| **Pacientes** | Ficha completa com abas (visão geral, anamnese, atendimentos, relatórios, financeiro), nome social e assiduidade. |
+| **Relatórios e evoluções** 🔒 | Evoluções, anamnese, laudos, pareceres, declarações e registros pessoais, com modelos prontos. Opção **privado** (só a autora e a administração veem). Impressão e PDF em papel timbrado. |
+| **Financeiro** | Receitas e despesas, baixa de pagamento, recebimentos em atraso e gráfico dos últimos 6 meses. |
+| **Equipe e acessos** | Libere o acesso de colaboradores e escolha, função por função, o que cada pessoa pode **ver**, **editar** ou não acessar. Há modelos prontos (Secretaria, Psicóloga parceira, Estagiária, Financeiro). |
+| **Auditoria** | Registro de quem abriu cada relatório sigiloso ou ficha clínica, além de logins e alterações. |
+| **Identidade e ajustes** | Kit de logotipos, nomes, cor principal e dados para o cabeçalho dos documentos. |
+
+Busca rápida: **Ctrl + K** (ou a tecla **/**) encontra pacientes e qualquer função.
+
+## Permissões por campo
+
+O servidor aplica as permissões: os dados que uma pessoa não pode ver nem chegam ao navegador dela.
+
+- **Cadastro de pacientes**: nome, situação, modalidade e profissional
+- **Contato e endereço**: telefone, e-mail, endereço, responsável e contato de emergência
+- **Documentos pessoais**: CPF, RG e data de nascimento
+- **Dados clínicos (anamnese)** 🔒: queixa, hipótese diagnóstica, medicações e histórico
+- **Relatórios e evoluções** 🔒
+- **Agenda**, **Financeiro** e **Painel**
+- **Abrangência**: somente os pacientes vinculados à pessoa, ou todos os pacientes
+
+## Segurança e sigilo
+
+- Relatórios e dados clínicos são gravados com **criptografia AES-256-GCM**.
+- As senhas são guardadas com *scrypt*, nunca em texto puro.
+- Sessões ficam em cookie protegido e expiram em 8 horas (ou 7 dias, se a pessoa marcar "manter conectado").
+- Toda abertura de relatório ou ficha clínica fica registrada na auditoria.
+- Colaboradores criam a própria senha no primeiro acesso.
+
+> ⚠️ **Faça backup da pasta `data/`**, principalmente do arquivo `data/.secret.key`. Sem esse arquivo, os relatórios criptografados **não podem ser lidos**. Também é possível definir a chave pela variável `CLINIC_KEY` (64 caracteres hexadecimais).
+
+## Logotipos (kit de marca)
+
+Em **Identidade e ajustes → Kit de logotipos**, envie cada versão da sua marca uma vez. O sistema escolhe automaticamente a mais adequada para cada lugar:
+
+| Versão | Onde é usada |
+|---|---|
+| Símbolo / monograma | Menu lateral, ícone da aba do navegador |
+| Símbolo para fundo claro | Login no celular, documentos |
+| Logotipo vertical | Destaque na capa de login |
+| Logotipo horizontal | Capa (alternativa ao vertical) |
+| Horizontal para fundo claro | Papel timbrado de relatórios, laudos e declarações |
+| Selo circular | Alternativa para o menu e materiais institucionais |
+
+Se uma versão faltar, o sistema usa a mais próxima disponível. Também é possível colocar os arquivos direto em `public/img/brand/` com esses nomes: `simbolo.png`, `simbolo_claro.png`, `vertical.png`, `horizontal.png`, `horizontal_claro.png` e `selo.png` (aceita também .svg, .jpg ou .webp).
+
+## Como executar
+
+Requer **Node.js 22.13 ou superior**.
+
+```bash
+npm install
+npm start
+```
+
+Acesse `http://localhost:3000`. No primeiro acesso, o sistema pede que você crie a conta de administração.
+
+### Demonstração com dados fictícios
+
+```bash
+DATA_DIR=./data-demo npm run demo
+DATA_DIR=./data-demo npm start
+```
+
+Usuários de teste (senha `Demo1234`): `admin@demo.local`, `recepcao@demo.local` e `parceira@demo.local`.
+
+### Em produção
+
+- Use **HTTPS**, por exemplo atrás de um proxy Nginx ou Caddy, ou numa plataforma como Railway ou Render.
+- Configure `PORT`, `DATA_DIR` e `CLINIC_KEY` por variáveis de ambiente.
+- Programe backups automáticos de `DATA_DIR`.
+
+## Estrutura
+
+```
+server/          API (Express + SQLite nativo do Node)
+  index.js       rotas, autenticação e aplicação das permissões
+  permissions.js catálogo de permissões e modelos prontos
+  security.js    senhas, criptografia e limite de tentativas
+  db.js          esquema do banco
+public/          interface (HTML, CSS e JavaScript, sem build)
+scripts/         dados de demonstração
+```

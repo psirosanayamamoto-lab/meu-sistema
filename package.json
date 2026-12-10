@@ -1,0 +1,16 @@
+{
+  "name": "clinica-psi",
+  "version": "1.0.0",
+  "description": "Sistema de gestão clínica de psicologia e desenvolvimento humano",
+  "main": "server/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node --no-warnings server/index.js",
+    "dev": "node --no-warnings --watch server/index.js",
+    "demo": "node --no-warnings scripts/seed-demo.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
