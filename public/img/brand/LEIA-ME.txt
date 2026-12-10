@@ -1,0 +1,10 @@
+Coloque aqui os arquivos de logotipo com estes nomes (PNG, SVG, JPG ou WEBP):
+
+  simbolo.png            -> monograma (menu lateral e ícone do navegador)
+  simbolo_claro.png      -> monograma para fundo claro (celular e documentos)
+  vertical.png           -> logo vertical (capa do login)
+  horizontal.png         -> logo horizontal (capa, alternativa)
+  horizontal_claro.png   -> logo horizontal para fundo claro (papel timbrado)
+  selo.png               -> selo circular
+
+O sistema passa a usá-los automaticamente.
