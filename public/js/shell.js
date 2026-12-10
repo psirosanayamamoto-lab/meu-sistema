@@ -17,6 +17,11 @@
       { label: 'Sessões por dia', href: 'sessoes-dia', perm: ['agenda'] },
       { label: 'Solicitações de agendamento', href: 'solicitacoes', perm: ['agenda', 'edit'], badge: 'booking' },
     ] },
+    { id: 'mensagens', label: 'Mensagens', icon: 'send', items: [
+      { label: 'Confirmações de consulta', href: 'confirmacoes', perm: ['mensagens'] },
+      { label: 'Aniversariantes', href: 'aniversarios', perm: ['mensagens'] },
+      { label: 'Modelos e envio', href: 'mensagens-modelos', perm: ['mensagens'] },
+    ] },
     { id: 'prontuario', label: 'Prontuário', icon: 'file', href: 'relatorios', perm: ['relatorios'], lock: true },
     { id: 'financeiro', label: 'Financeiro', icon: 'wallet', items: [
       { section: 'Transações' },
@@ -63,6 +68,7 @@
       { label: 'Salas', href: 'salas', admin: true },
       { label: 'Exportar registros', href: 'exportar', admin: true },
       { label: 'Importar registros', href: 'importar', admin: true },
+      { label: 'Logs de notificações', href: 'logs-notificacoes', perm: ['mensagens'] },
       { label: 'Logs do sistema', href: 'auditoria', admin: true },
     ] },
   ];
@@ -115,6 +121,7 @@
           ${App.ACTIONS.some(actionAllowed) ? `<div class="dropdown" id="new-dd">
             <button class="btn primary" id="new-btn">${icon('plus')}<span class="hide-sm">Novo</span></button>
           </div>` : ''}
+          <div class="dropdown" id="bell-dd"><button class="btn ghost icon-only bell-btn" id="bell-btn" title="Avisos">${icon('bell')}<span class="bell-count" id="bell-count" hidden></span></button></div>
           <button class="btn ghost icon-only" id="theme-btn" title="Alternar tema claro/escuro">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button>
           <div class="dropdown" id="user-dd">
             <button class="btn ghost" id="user-btn" style="padding:5px 8px 5px 5px"><span class="avatar sm" style="--c:${esc(u.color)}">${esc(App.initials(u.name))}</span><span class="hide-sm">${esc(u.name.split(' ')[0])}</span></button>
@@ -131,6 +138,8 @@
       if (e.target.closest('a.sb-link, a.sb-sub') || e.target === App.$('#shell')) App.$('#shell').classList.remove('nav-open');
     });
     App.$('#search-btn').onclick = App.openPalette;
+    App.$('#bell-btn').onclick = (e) => { e.stopPropagation(); App.openNotifications(App.$('#bell-dd')); };
+    setTimeout(() => App.pollNotifications && App.pollNotifications(), 300);
     App.$('#theme-btn').onclick = (e) => { App.toggleTheme(); e.currentTarget.innerHTML = icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon'); };
 
     const newBtn = App.$('#new-btn');

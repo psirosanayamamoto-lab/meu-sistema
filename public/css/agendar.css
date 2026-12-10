@@ -44,3 +44,17 @@ body.pub { background: var(--bg); }
 @media (max-width: 640px) { .pub-card { padding: 20px 18px; } .pub-hero { padding-top: 40px; } }
 .pub-main > * { min-width: 0; }
 .pub-price { color: var(--accent); font-size: 16px; }
+/* confirmação de atendimento */
+.cf-hero { padding-bottom: 110px; }
+.cf-main { max-width: 560px; }
+.cf-card { display: grid; gap: 14px; }
+.cf-card .hc-greet { font-family: var(--font-caps); font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin: 0; font-weight: 600; }
+.cf-when { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--surface-2); color: var(--text-2); font-size: 14px; line-height: 1.5; text-align: left; }
+.cf-when .icon { color: var(--accent); }
+.cf-when.big { font-size: 16px; padding: 18px 20px; text-transform: none; }
+.cf-when.big b { color: var(--text); }
+.cf-actions { display: grid; gap: 10px; margin-top: 6px; }
+.cf-actions .btn { justify-content: center; }
+.cf-actions .btn.sel { border-color: var(--accent); color: var(--accent); }
+.cf-cancel { color: var(--rose); }
+.pub-done .cf-when { margin-top: 8px; }

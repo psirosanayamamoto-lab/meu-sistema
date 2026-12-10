@@ -9,7 +9,7 @@
   App.route('sessoes-dia', {
     allowed: () => App.can('agenda'),
     async render(el) {
-      const canEdit = App.can('agenda', 'edit'); const canFin = App.can('financeiro', 'edit');
+      const canEdit = App.can('agenda', 'edit'); const canFin = App.can('financeiro', 'edit'); const canMsg = App.can('mensagens', 'edit');
       el.innerHTML = `${App.pageHead('Sessões por dia', 'Confirme presenças, registre faltas e pagamentos em poucos cliques.',
         `<div class="day-nav"><button class="btn icon-only" id="sd-prev" title="Dia anterior">${icon('chevL')}</button>
           <input class="input" type="date" id="sd-date" value="${day}" style="width:auto">
@@ -41,7 +41,8 @@
             <div class="dl-time"><b>${App.fmtTime(a.start)}</b><small>${App.fmtTime(a.end)}</small></div>
             <div class="dl-bar" style="background:${esc(a.professional_color || 'var(--accent)')}"></div>
             <div class="dl-main"><b>${esc(name(a))}</b>
-              <div class="faint">${esc(App.DICT.apptType[a.type] || '')} · ${esc(App.DICT.modality[a.modality] || '')}${a.room_name ? ` · ${esc(a.room_name)}` : ''}${a.professional_name ? ` · ${esc(a.professional_name)}` : ''}</div></div>
+              <div class="faint">${esc(App.DICT.apptType[a.type] || '')} · ${esc(App.DICT.modality[a.modality] || '')}${a.room_name ? ` · ${esc(a.room_name)}` : ''}${a.professional_name ? ` · ${esc(a.professional_name)}` : ''}</div>
+              ${a.patient_id && App.confirmTag ? `<div class="dl-conf">${App.confirmTag(a)}${canMsg && ['agendado', 'confirmado'].includes(a.status) && !a.confirm_response && a.start > App.isoLocal(new Date()) ? `<button class="btn sm ghost wa-link" data-wa title="Enviar confirmação pelo WhatsApp">${icon('whatsapp', 'sm')} Enviar</button>` : ''}</div>` : ''}</div>
             <div class="dl-status">${canEdit ? `<div class="seg mini">${['confirmado', 'realizado', 'faltou', 'cancelado'].map((s) => `<button data-st="${s}" class="${a.status === s ? 'on' : ''}" title="${App.DICT.apptStatus[s][0]}">${App.DICT.apptStatus[s][0]}</button>`).join('')}</div>` : App.badge(App.DICT.apptStatus, a.status)}</div>
             <div class="dl-pay">${a.patient_id ? (a.payment_status === 'pago' ? App.badge(App.DICT.payStatus, 'pago')
               : canFin ? `<button class="btn sm" data-pay>${icon('wallet', 'sm')} ${a.payment_status ? 'Receber' : 'Cobrar'}</button>` : a.payment_status ? App.badge(App.DICT.payStatus, a.payment_status) : '') : ''}</div>
@@ -55,6 +56,7 @@
             return;
           }
           if (e.target.closest('[data-pay]')) return App.chargeSession(a, load);
+          if (e.target.closest('[data-wa]')) return App.sendConfirmation(a, 'whatsapp', load);
           App.openAppointment(a, load);
         };
       }

@@ -201,6 +201,43 @@ CREATE INDEX IF NOT EXISTS idx_tx_due ON transactions(due_date);
 CREATE INDEX IF NOT EXISTS idx_tx_appt ON transactions(appointment_id);
 `);
 
+db.exec(`
+CREATE TABLE IF NOT EXISTS message_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER REFERENCES patients(id) ON DELETE SET NULL,
+  appointment_id INTEGER REFERENCES appointments(id) ON DELETE SET NULL,
+  kind TEXT NOT NULL,
+  channel TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'enviado',
+  recipient TEXT,
+  detail TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_msg_patient ON message_log(patient_id, kind);
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT,
+  link TEXT,
+  read_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id, read_at);
+`);
+for (const [c, d] of [['confirm_token', 'TEXT'], ['confirm_sent_at', 'TEXT'], ['confirm_response', 'TEXT'], ['confirm_responded_at', 'TEXT'], ['confirm_note', 'TEXT']]) {
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('appointments') WHERE name = ?").get(c)) db.exec(`ALTER TABLE appointments ADD COLUMN ${c} ${d}`);
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_appt_token ON appointments(confirm_token)');
+// Permissão nova "mensagens": quem já administra a agenda passa a poder enviar confirmações e parabéns.
+for (const u of db.prepare("SELECT id, permissions FROM users WHERE role <> 'admin'").all()) {
+  let p = {}; try { p = JSON.parse(u.permissions || '{}'); } catch { p = {}; }
+  if (p.mensagens !== undefined) continue;
+  p.mensagens = p.agenda === 'edit' ? 'edit' : 'none';
+  db.prepare('UPDATE users SET permissions = ? WHERE id = ?').run(JSON.stringify(p), u.id);
+}
 function tx(fn) {
   db.exec('BEGIN');
   try { const r = fn(); db.exec('COMMIT'); return r; }

@@ -53,7 +53,7 @@
 
           <div class="grid" style="align-content:start">
             ${d.birthdays ? `<div class="card">
-              <div class="card-head"><h3>${icon('gift')} Aniversariantes do mês</h3></div>
+              <div class="card-head"><h3>${icon('gift')} Aniversariantes do mês</h3>${App.can('mensagens', 'edit') ? `<a class="btn sm ghost" href="#/aniversarios">${icon('send', 'sm')} Enviar parabéns</a>` : ''}</div>
               <div class="list">${d.birthdays.length ? d.birthdays.map((p) => `
                 <div class="list-item" data-pat="${p.id}"><div class="avatar sm" style="--c:var(--gold)">${esc(App.initials(p.social_name || p.name))}</div>
                 <div class="grow"><div class="t">${esc(p.social_name || p.name)}</div><div class="s">${App.fmtDate(p.birth_date).slice(0, 5)} · completa ${now.getFullYear() - App.parse(p.birth_date).getFullYear()} anos</div></div></div>`).join('') : App.empty('gift', 'Nenhum aniversariante neste mês.')}</div>

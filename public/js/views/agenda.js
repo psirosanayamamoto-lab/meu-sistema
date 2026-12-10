@@ -112,7 +112,7 @@
         return `<div class="cal-event st-${a.status}" data-id="${a.id}" title="${esc(a.patient_name || a.title || '')}"
           style="--c:${esc(color)};top:${top}px;height:${h}px;left:calc(${a._lane * w}% + 4px);width:calc(${w}% - 8px);right:auto">
           <b>${a.modality === 'online' ? '◉ ' : ''}${esc(a.patient_social_name || a.patient_name || a.title || 'Compromisso')}</b>
-          <span>${App.fmtTime(a.start)}–${App.fmtTime(a.end)} · ${esc((App.DICT.apptStatus[a.status] || [''])[0])}</span></div>`;
+          <span>${App.fmtTime(a.start)}–${App.fmtTime(a.end)} · ${esc((App.DICT.apptStatus[a.status] || [''])[0])}${a.confirm_response === 'confirmado' ? ' ✓' : a.confirm_response === 'remarcar' ? ' · remarcar' : ''}</span></div>`;
       }
       function drawList(cal, items) {
         if (!items.length) { cal.innerHTML = App.empty('calendar', 'Nenhum atendimento nos próximos 30 dias.'); return; }
@@ -123,7 +123,7 @@
           html += `<div class="tl-item" data-id="${a.id}" style="--c:${(App.DICT.apptStatus[a.status] || [])[1]}">
             <div class="tl-time">${App.fmtTime(a.start)}<small>${App.fmtTime(a.end)}</small></div><div class="tl-dot"></div>
             <div><b>${esc(a.patient_social_name || a.patient_name || a.title || 'Compromisso')}</b><div class="faint" style="font-size:12.5px">${esc(App.DICT.apptType[a.type] || '')} · ${esc(a.professional_name || '')}</div></div>
-            ${App.badge(App.DICT.apptStatus, a.status)}</div>`;
+            <div class="tl-tags">${a.confirm_response && App.DICT.confirmResp ? App.badge(App.DICT.confirmResp, a.confirm_response) : ''}${App.badge(App.DICT.apptStatus, a.status)}</div></div>`;
         });
         cal.innerHTML = `<div class="timeline">${html}</div>`;
         cal.onclick = (e) => { const it = e.target.closest('[data-id]'); if (it) App.openAppointment(items.find((a) => a.id === Number(it.dataset.id)), draw); };
@@ -195,6 +195,7 @@
       ${App.areaField('Observações administrativas', 'notes', appt.notes, { cls: 'span-2', rows: 2, ph: 'Não registre aqui conteúdo clínico — use Relatórios.' })}
     </form>`;
     const foot = `${editing && canEdit ? `<button class="btn danger left" id="ap-del">${icon('trash')} Excluir</button>` : ''}
+      ${editing && appt.patient_id && App.can('mensagens', 'edit') && App.confirmTag && ['agendado', 'confirmado'].includes(appt.status) && appt.start > App.isoLocal(new Date()) ? `<button class="btn wa ${canEdit ? '' : 'left'}" id="ap-wa" title="Enviar confirmação pelo WhatsApp">${icon('whatsapp')} Confirmação</button>` : ''}
       ${editing && appt.patient_id && App.can('relatorios', 'edit') ? `<button class="btn ${canEdit ? '' : 'left'}" id="ap-rep">${icon('file')} Registrar evolução</button>` : ''}
       ${editing && appt.patient_id && App.can('financeiro', 'edit') && appt.payment_status !== 'pago' ? `<button class="btn ${canEdit ? '' : 'left'}" id="ap-charge">${icon('wallet')} ${appt.payment_status ? 'Registrar pagamento' : 'Cobrar sessão'}</button>` : ''}
       <button class="btn" data-close>${canEdit ? 'Cancelar' : 'Fechar'}</button>
@@ -221,6 +222,7 @@
           }
         };
         const sb = m.querySelector('#ap-save'); if (sb) sb.onclick = () => save();
+        const wa = m.querySelector('#ap-wa'); if (wa) wa.onclick = () => App.sendConfirmation(appt, 'whatsapp', () => { close(); onSaved && onSaved(); });
         const del = m.querySelector('#ap-del');
         if (del) del.onclick = async () => {
           if (!await App.confirm('Excluir atendimento', 'Este agendamento será removido definitivamente. Para manter histórico, prefira marcar como "Cancelado".', { okText: 'Excluir', danger: true })) return;

@@ -26,6 +26,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.get('/c/:token', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'confirmar.html')));
 app.get('/agendar', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'agendar.html')));
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'index.html' }));
 
@@ -626,6 +627,9 @@ app.get('/api/audit', auth, adminOnly, (req, res) => {
 /* ---------- Módulos adicionais ---------- */
 require('./extra')(app, { all, get, run, tx, S, P, audit, fail, str, int, cents, auth, need, adminOnly, ip,
   loadPatient, patientScope, shapePatient, apptScope, APPT_SELECT, TX_SELECT, localIso, settingsObj, safeDecrypt, conflict });
+
+require('./messages')(app, { all, get, run, tx, S, P, audit, fail, str, int, auth, need, adminOnly, ip,
+  loadPatient, apptScope, APPT_SELECT, localIso, settingsObj });
 
 /* ---------- Erros ---------- */
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));

@@ -22,6 +22,12 @@ Busca rápida: **Ctrl + K** (ou a tecla **/**) encontra pacientes e qualquer fun
 
 - **Clientes** — cadastrar, listar clientes e **grupos** (terapêuticos, empresas, famílias, oficinas).
 - **Agenda** — agenda geral, **sessões por dia** (presença, falta e pagamento em um clique) e **solicitações de agendamento** vindas da página pública.
+- **Mensagens**
+  - **Confirmações de consulta**: lembrete com link pessoal (`/c/…`). O paciente confirma, pede remarcação (com recado) ou cancela. A agenda é atualizada sozinha e a equipe recebe um aviso no sino.
+  - **Aniversariantes**: parabéns por WhatsApp ou e-mail e um **cartão em imagem** com a identidade visual da clínica.
+  - **Modelos e envio**: textos editáveis com campos automáticos e envio automático por e-mail (SMTP, ex.: Gmail com senha de app).
+  - O WhatsApp abre com a mensagem pronta, em um clique, porque o envio 100% automático exige a API paga do WhatsApp Business.
+  - O histórico fica em *Minha clínica › Logs de notificações*.
 - **Prontuário** — evoluções e relatórios sigilosos (criptografados).
 - **Financeiro** — painel, receitas, despesas, extrato, fluxo de caixa; cobranças geradas e configuração por cliente (por sessão, mensalidade, pacote, isento); controle de emissão de **Receita Saúde** e **nota fiscal**; repasses de convênio, a profissionais (percentual) e alocação de sala; recibos.
 - **Relatórios** — dashboards de clientes, sessões, relacionamento e atendimento; pagamento de sessões, recibo anual (IRPF), financeiro por paciente e lista de sessões.
