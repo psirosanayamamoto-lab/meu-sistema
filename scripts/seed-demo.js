@@ -39,8 +39,12 @@ tx(() => {
     'Orientação de carreira', 'Processo de desenvolvimento humano e orientação profissional.', 60, 25000, 'ambos', 1, 2);
   run(`INSERT INTO services (name,description,duration_min,price_cents,modality,online,sort) VALUES (?,?,?,?,?,?,?)`,
     'Consultoria para empresas', 'Programas de saúde emocional e desenvolvimento de equipes.', 90, 0, 'presencial', 0, 3);
-  const room1 = run(`INSERT INTO rooms (name,hourly_rate_cents) VALUES (?,?)`, 'Sala Oliva', 4500).lastInsertRowid;
-  const room2 = run(`INSERT INTO rooms (name,hourly_rate_cents) VALUES (?,?)`, 'Sala Areia', 4000).lastInsertRowid;
+  // salas padrão (Sala 1, Sala 2, Sala Zen) já criadas pelo banco: define valores de sublocação
+  const roomId = (n) => (get('SELECT id FROM rooms WHERE name = ?', n) || { id: run('INSERT INTO rooms (name) VALUES (?)', n).lastInsertRowid }).id;
+  const room1 = roomId('Sala 1'); const room2 = roomId('Sala 2'); const roomZen = roomId('Sala Zen');
+  run('UPDATE rooms SET hourly_rate_cents = 4500, period_rate_cents = 15000, period_hours = 4, monthly_rate_cents = 120000 WHERE id = ?', room1);
+  run('UPDATE rooms SET hourly_rate_cents = 4000, period_rate_cents = 13000, period_hours = 4, monthly_rate_cents = 100000 WHERE id = ?', room2);
+  run("UPDATE rooms SET hourly_rate_cents = 5500, period_rate_cents = 18000, period_hours = 4, monthly_rate_cents = 150000, description = 'Sala ampla para grupos, mindfulness e práticas corporais' WHERE id = ?", roomZen);
   run(`UPDATE users SET split_percent = 60 WHERE id = ?`, psi);
   run(`UPDATE patients SET insurance = 'Unimed', insurance_number = '0 000 000000000000 0' WHERE id = ?`, ids[1]);
   run(`UPDATE patients SET billing_mode = 'mensal', billing_amount_cents = 80000, billing_due_day = 10 WHERE id = ?`, ids[6]);
@@ -79,6 +83,35 @@ tx(() => {
   run(`INSERT INTO booking_requests (service_id,name,phone,email,modality,preferred_start,message) VALUES (?,?,?,?,?,?,?)`,
     svc2, 'Patrícia Gomes', '(11) 98888-0000', 'patricia@exemplo.com', 'online', at(nb, 10), 'Gostaria de iniciar terapia. (dado fictício)');
   run(`INSERT INTO booking_requests (service_id,name,phone,modality,preferred_start) VALUES (?,?,?,?,?)`, svc1, 'Ricardo Alves', '(11) 97777-0000', 'presencial', at(addDays(nb, 1), 15));
+  // sublocação de salas (dados fictícios)
+  const ten = (name, profession, color, phone, userId, rate) => run(`INSERT INTO room_tenants (name,profession,color,phone,user_id,custom_rate_cents) VALUES (?,?,?,?,?,?)`,
+    name, profession, color, phone, userId, rate).lastInsertRowid;
+  const tMarina = ten('Marina Alves', 'Psicóloga', '#6d8ea0', '(11) 90000-1001', psi, null);
+  const tJuliana = ten('Juliana Prado', 'Fonoaudióloga', '#c07a95', '(11) 90000-1002', null, null);
+  const tMarcos = ten('Marcos Vieira', 'Psicopedagogo', '#c39a4e', '(11) 90000-1003', null, 3500);
+  const tPatricia = ten('Patrícia Lemos', 'Nutricionista', '#7d9a4a', '(11) 90000-1004', null, null);
+  const tYoga = ten('Studio Respira', 'Yoga e meditação', '#8a6fa8', '(11) 90000-1005', null, null);
+  const rate = { [room1]: 4500, [room2]: 4000, [roomZen]: 5500 };
+  const book = (room, tenant, d, h1, m1, h2, m2, own) => {
+    const st = at(d, h1, m1); const en = at(d, h2, m2);
+    const hrs = (h2 * 60 + m2 - h1 * 60 - m1) / 60;
+    const price = Math.round((own != null ? own : rate[room]) * hrs);
+    const past = new Date(en) < new Date();
+    run(`INSERT INTO room_bookings (room_id,tenant_id,start,end,price_cents,price_mode,payment_status,paid_at,series_id,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      room, tenant, st, en, price, 'hora', past ? 'pago' : 'pendente', past ? iso(d) : null, `demo-${room}-${tenant}-${h1}`, admin);
+  };
+  for (let w = -3; w <= 3; w++) {
+    const day = (n) => addDays(monday, w * 7 + n);
+    book(room1, tMarina, day(1), 18, 0, 21, 0);          // terça à noite
+    book(room1, tMarina, day(3), 18, 0, 21, 0);          // quinta à noite
+    book(room2, tJuliana, day(0), 13, 0, 17, 0);         // segunda à tarde
+    book(room2, tJuliana, day(2), 13, 0, 17, 0);         // quarta à tarde
+    book(room2, tMarcos, day(4), 18, 0, 20, 0, 3500);    // sexta à noite (valor combinado)
+    book(roomZen, tYoga, day(1), 7, 0, 9, 0);            // terça cedo
+    book(roomZen, tYoga, day(3), 7, 0, 9, 0);            // quinta cedo
+    book(roomZen, tPatricia, day(5), 9, 0, 13, 0);       // sábado de manhã
+    if (w % 2 === 0) book(roomZen, tMarina, day(2), 19, 0, 21, 0); // grupo quinzenal
+  }
   run(`INSERT OR REPLACE INTO settings (key,value) VALUES ('phone','(11) 0000-0000'), ('email','contato@exemplo.com'), ('booking_enabled','1'), ('city','São Paulo')`);
 });
 console.log('Dados de demonstração criados.\n  admin@demo.local / Demo1234 (administração)\n  recepcao@demo.local / Demo1234 (secretaria)\n  parceira@demo.local / Demo1234 (psicóloga parceira)');

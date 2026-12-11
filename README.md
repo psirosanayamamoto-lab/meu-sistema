@@ -28,11 +28,12 @@ Busca rápida: **Ctrl + K** (ou a tecla **/**) encontra pacientes e qualquer fun
   - **Modelos e envio**: textos editáveis com campos automáticos e envio automático por e-mail (SMTP, ex.: Gmail com senha de app).
   - O WhatsApp abre com a mensagem pronta, em um clique, porque o envio 100% automático exige a API paga do WhatsApp Business.
   - O histórico fica em *Minha clínica › Logs de notificações*.
+- **Sublocação de salas** — agenda das salas (Sala 1, Sala 2 e Sala Zen) por dia, semana ou lista, com uma **cor exclusiva para cada profissional parceiro** (cores já usadas ficam bloqueadas); reservas avulsas ou semanais com aviso de conflito (inclusive com atendimentos da clínica); valores por hora, período ou mês **editáveis pelo administrador a qualquer momento**, valor combinado por parceiro e valor manual por reserva; fechamento do mês com lançamento no Financeiro.
 - **Prontuário** — evoluções e relatórios sigilosos (criptografados).
 - **Financeiro** — painel, receitas, despesas, extrato, fluxo de caixa; cobranças geradas e configuração por cliente (por sessão, mensalidade, pacote, isento); controle de emissão de **Receita Saúde** e **nota fiscal**; repasses de convênio, a profissionais (percentual) e alocação de sala; recibos.
 - **Relatórios** — dashboards de clientes, sessões, relacionamento e atendimento; pagamento de sessões, recibo anual (IRPF), financeiro por paciente e lista de sessões.
 - **Marketing** — meus serviços, página pública e agendamento online em `/agendar`.
-- **Minha clínica** — meus dados, aparência e fontes (7 estilos tipográficos), identidade visual, equipe e acessos, salas, exportar/importar registros (CSV) e logs do sistema.
+- **Minha clínica** — meus dados, aparência e fontes (7 estilos tipográficos), identidade visual, equipe e acessos, exportar/importar registros (CSV) e logs do sistema.
 
 Observação: Receita Saúde e NFS-e não são emitidas pelo sistema (não há integração oficial); o sistema controla quais pagamentos já tiveram o documento emitido e leva ao site oficial.
 
@@ -45,7 +46,7 @@ O servidor aplica as permissões: os dados que uma pessoa não pode ver nem cheg
 - **Documentos pessoais**: CPF, RG e data de nascimento
 - **Dados clínicos (anamnese)** 🔒: queixa, hipótese diagnóstica, medicações e histórico
 - **Relatórios e evoluções** 🔒
-- **Agenda**, **Financeiro** e **Painel**
+- **Agenda**, **Sublocação de salas**, **Financeiro** e **Painel**
 - **Abrangência**: somente os pacientes vinculados à pessoa, ou todos os pacientes
 
 ## Segurança e sigilo

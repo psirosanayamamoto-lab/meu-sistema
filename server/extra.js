@@ -89,15 +89,21 @@ module.exports = function extra(app, c) {
   app.get('/api/rooms', auth, (req, res) => res.json(all('SELECT * FROM rooms ORDER BY active DESC, name')));
   app.post('/api/rooms', auth, adminOnly, (req, res) => {
     const b = req.body || {}; if (!str(b.name)) fail(400, 'Informe o nome da sala.');
-    const r = run('INSERT INTO rooms (name, hourly_rate_cents, active) VALUES (?,?,?)', str(b.name, 80), cents(b.hourly_rate), b.active === false ? 0 : 1);
+    const r = run('INSERT INTO rooms (name, hourly_rate_cents, active, sublet, description) VALUES (?,?,?,?,?)', str(b.name, 80), cents(b.hourly_rate), b.active === false ? 0 : 1, b.sublet === false ? 0 : 1, str(b.description, 300));
     res.json({ id: Number(r.lastInsertRowid) });
   });
   app.put('/api/rooms/:id', auth, adminOnly, (req, res) => {
     const b = req.body || {}; if (!str(b.name)) fail(400, 'Informe o nome da sala.');
-    run('UPDATE rooms SET name=?, hourly_rate_cents=?, active=? WHERE id=?', str(b.name, 80), cents(b.hourly_rate), b.active === false ? 0 : 1, int(req.params.id));
+    run('UPDATE rooms SET name=?, active=?, sublet=?, description=? WHERE id=?', str(b.name, 80), b.active === false ? 0 : 1, b.sublet === false ? 0 : 1, str(b.description, 300), int(req.params.id));
+    if (b.hourly_rate !== undefined) run('UPDATE rooms SET hourly_rate_cents=? WHERE id=?', cents(b.hourly_rate), int(req.params.id));
     res.json({ ok: true });
   });
-  app.delete('/api/rooms/:id', auth, adminOnly, (req, res) => { run('DELETE FROM rooms WHERE id = ?', int(req.params.id)); res.json({ ok: true }); });
+  app.delete('/api/rooms/:id', auth, adminOnly, (req, res) => {
+    if (get("SELECT 1 FROM room_bookings WHERE room_id = ? AND (payment_status = 'pago' OR transaction_id IS NOT NULL)", int(req.params.id))) {
+      run('UPDATE rooms SET active = 0 WHERE id = ?', int(req.params.id)); return res.json({ ok: true, deactivated: true });
+    }
+    run('DELETE FROM rooms WHERE id = ?', int(req.params.id)); res.json({ ok: true });
+  });
 
   /* =====================================================================
      AGENDAMENTO ONLINE (página pública + solicitações)
@@ -541,7 +547,7 @@ module.exports = function extra(app, c) {
   app.get('/api/export/:kind', auth, adminOnly, (req, res) => {
     const kind = String(req.params.kind);
     if (kind === 'backup') {
-      const tables = ['users', 'patients', 'appointments', 'reports', 'transactions', 'groups', 'group_members', 'services', 'rooms', 'booking_requests', 'settings'];
+      const tables = ['users', 'patients', 'appointments', 'reports', 'transactions', 'groups', 'group_members', 'services', 'rooms', 'room_tenants', 'room_bookings', 'booking_requests', 'settings'];
       const data = {};
       for (const t of tables) data[t] = all(`SELECT * FROM ${t}`).map((r) => { const { password_hash, ...rest } = r; return t === 'users' ? rest : r; });
       audit(req, 'backup_exportado');

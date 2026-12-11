@@ -231,11 +231,65 @@ for (const [c, d] of [['confirm_token', 'TEXT'], ['confirm_sent_at', 'TEXT'], ['
   if (!db.prepare("SELECT 1 FROM pragma_table_info('appointments') WHERE name = ?").get(c)) db.exec(`ALTER TABLE appointments ADD COLUMN ${c} ${d}`);
 }
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_appt_token ON appointments(confirm_token)');
+/* ----- Sublocação de salas ----- */
+db.exec(`
+CREATE TABLE IF NOT EXISTS room_tenants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  profession TEXT,
+  document TEXT,
+  phone TEXT,
+  email TEXT,
+  color TEXT NOT NULL,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  custom_rate_cents INTEGER,
+  notes TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS room_bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  tenant_id INTEGER NOT NULL REFERENCES room_tenants(id) ON DELETE CASCADE,
+  start TEXT NOT NULL,
+  end TEXT NOT NULL,
+  price_cents INTEGER NOT NULL DEFAULT 0,
+  price_mode TEXT NOT NULL DEFAULT 'hora',
+  price_manual INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'reservado',
+  payment_status TEXT NOT NULL DEFAULT 'pendente',
+  paid_at TEXT,
+  series_id TEXT,
+  transaction_id INTEGER REFERENCES transactions(id) ON DELETE SET NULL,
+  notes TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_rb_start ON room_bookings(start);
+CREATE INDEX IF NOT EXISTS idx_rb_room ON room_bookings(room_id, start);
+CREATE INDEX IF NOT EXISTS idx_rb_series ON room_bookings(series_id);
+`);
+addColumn('rooms', 'period_rate_cents', 'INTEGER DEFAULT 0');
+addColumn('rooms', 'period_hours', 'INTEGER DEFAULT 4');
+addColumn('rooms', 'monthly_rate_cents', 'INTEGER DEFAULT 0');
+addColumn('rooms', 'sublet', 'INTEGER DEFAULT 1');
+addColumn('rooms', 'description', 'TEXT');
+// Salas da clínica criadas na primeira execução (podem ser renomeadas ou excluídas depois)
+if (!db.prepare("SELECT 1 FROM settings WHERE key = 'rooms_seeded'").get()) {
+  if (!db.prepare('SELECT 1 FROM rooms LIMIT 1').get()) {
+    for (const n of ['Sala 1', 'Sala 2', 'Sala Zen']) db.prepare('INSERT INTO rooms (name) VALUES (?)').run(n);
+  }
+  db.prepare("INSERT INTO settings (key, value) VALUES ('rooms_seeded', '1')").run();
+}
+
 // Permissão nova "mensagens": quem já administra a agenda passa a poder enviar confirmações e parabéns.
 for (const u of db.prepare("SELECT id, permissions FROM users WHERE role <> 'admin'").all()) {
   let p = {}; try { p = JSON.parse(u.permissions || '{}'); } catch { p = {}; }
-  if (p.mensagens !== undefined) continue;
-  p.mensagens = p.agenda === 'edit' ? 'edit' : 'none';
+  let changed = false;
+  if (p.mensagens === undefined) { p.mensagens = p.agenda === 'edit' ? 'edit' : 'none'; changed = true; }
+  // "salas": quem administra a agenda de todos edita a sublocação; quem vê a agenda passa a consultar as salas
+  if (p.salas === undefined) { p.salas = p.agenda === 'edit' && p.scope === 'all' ? 'edit' : p.agenda && p.agenda !== 'none' ? 'view' : 'none'; changed = true; }
+  if (!changed) continue;
   db.prepare('UPDATE users SET permissions = ? WHERE id = ?').run(JSON.stringify(p), u.id);
 }
 function tx(fn) {

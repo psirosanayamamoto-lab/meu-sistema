@@ -51,42 +51,6 @@
   });
 
   /* ---------- Salas ---------- */
-  App.route('salas', {
-    allowed: () => App.isAdmin(),
-    async render(el) {
-      el.innerHTML = `${App.pageHead('Salas', 'Consultórios disponíveis para agendamento e o valor/hora para alocação.', `<button class="btn primary" id="rm-new">${icon('plus')} Nova sala</button>`, 'Minha clínica')}
-        <div class="card table-wrap" id="rm-list"></div>`;
-      const load = async () => {
-        const list = await App.get('/rooms');
-        App.$('#rm-list').innerHTML = list.length ? `<table class="table"><thead><tr><th>Sala</th><th class="num">Valor por hora</th><th>Situação</th></tr></thead><tbody>
-          ${list.map((r) => `<tr class="clickable" data-r="${r.id}"><td><b style="font-weight:600">${esc(r.name)}</b></td><td class="num">${r.hourly_rate_cents ? money(r.hourly_rate_cents) : '<span class="faint">—</span>'}</td>
-            <td>${r.active ? '<span class="badge" style="--c:var(--teal)">Ativa</span>' : '<span class="badge">Inativa</span>'}</td></tr>`).join('')}</tbody></table>` : App.empty('home', 'Nenhuma sala cadastrada.');
-        App.$('#rm-list').onclick = (e) => { const tr = e.target.closest('[data-r]'); if (tr) open(list.find((x) => x.id === Number(tr.dataset.r))); };
-      };
-      const open = (r) => {
-        r = r || { active: 1 };
-        App.modal({
-          title: r.id ? 'Editar sala' : 'Nova sala', icon: 'home',
-          body: `<form id="rm-form" class="grid-2">${App.field('Nome *', 'name', r.name, { attrs: 'required', ph: 'Ex.: Sala Oliva' })}
-            ${App.field('Valor por hora (R$)', 'hourly_rate', r.hourly_rate_cents ? (r.hourly_rate_cents / 100).toFixed(2) : '', { type: 'number', attrs: 'step="0.01" min="0"' })}
-            <label class="check span-2"><input type="checkbox" name="active" ${r.active ? 'checked' : ''}> Sala ativa</label></form>`,
-          foot: `${r.id ? `<button class="btn danger left" id="rm-del">${icon('trash')} Excluir</button>` : ''}<button class="btn" data-close>Cancelar</button><button class="btn primary" id="rm-save">${icon('check')} Salvar</button>`,
-          onMount(m, close) {
-            const f = m.querySelector('#rm-form');
-            m.querySelector('#rm-save').onclick = async (e) => {
-              if (!f.reportValidity()) return;
-              try { await App.busy(e.currentTarget, () => (r.id ? App.put(`/rooms/${r.id}`, App.formData(f)) : App.post('/rooms', App.formData(f)))); App.invalidateLookups(); close(); load(); } catch (ex) { App.handle(ex); }
-            };
-            const del = m.querySelector('#rm-del');
-            if (del) del.onclick = async () => { if (!await App.confirm('Excluir sala', `Excluir ${r.name}?`, { okText: 'Excluir', danger: true })) return; try { await App.del(`/rooms/${r.id}`); App.invalidateLookups(); close(); load(); } catch (ex) { App.handle(ex); } };
-          },
-        });
-      };
-      App.$('#rm-new').onclick = () => open(null);
-      await load();
-    },
-  });
-
   /* ---------- Exportar registros ---------- */
   App.route('exportar', {
     allowed: () => App.isAdmin(),

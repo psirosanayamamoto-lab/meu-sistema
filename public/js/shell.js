@@ -17,6 +17,13 @@
       { label: 'Sessões por dia', href: 'sessoes-dia', perm: ['agenda'] },
       { label: 'Solicitações de agendamento', href: 'solicitacoes', perm: ['agenda', 'edit'], badge: 'booking' },
     ] },
+    { id: 'salas-g', label: 'Sublocação de salas', icon: 'door', items: [
+      { label: 'Agenda das salas', href: 'salas-agenda', perm: ['salas'] },
+      { label: 'Nova reserva', act: () => App.openRoomBooking({}, () => App.dispatch()), perm: ['salas', 'edit'] },
+      { label: 'Sublocatários', href: 'sublocatarios', perm: ['salas'] },
+      { label: 'Fechamento do mês', href: 'salas-fechamento', perm: ['salas'] },
+      { label: 'Salas e valores', href: 'salas', admin: true },
+    ] },
     { id: 'mensagens', label: 'Mensagens', icon: 'send', items: [
       { label: 'Confirmações de consulta', href: 'confirmacoes', perm: ['mensagens'] },
       { label: 'Aniversariantes', href: 'aniversarios', perm: ['mensagens'] },
@@ -65,7 +72,6 @@
       { label: 'Aparência e fontes', href: 'aparencia' },
       { label: 'Identidade visual', href: 'configuracoes', admin: true },
       { label: 'Equipe e acessos', href: 'equipe', admin: true },
-      { label: 'Salas', href: 'salas', admin: true },
       { label: 'Exportar registros', href: 'exportar', admin: true },
       { label: 'Importar registros', href: 'importar', admin: true },
       { label: 'Logs de notificações', href: 'logs-notificacoes', perm: ['mensagens'] },
@@ -90,6 +96,7 @@
   App.ACTIONS = [
     { label: 'Novo agendamento', icon: 'calendar', perm: ['agenda', 'edit'], run: () => App.openAppointment() },
     { label: 'Novo paciente', icon: 'user', perm: ['pacientes', 'edit'], run: () => App.openPatientForm() },
+    { label: 'Reservar sala (sublocação)', icon: 'door', perm: ['salas', 'edit'], run: () => App.openRoomBooking({}, () => App.dispatch()) },
     { label: 'Nova evolução / relatório', icon: 'file', perm: ['relatorios', 'edit'], run: () => App.openReportEditor() },
     { label: 'Novo lançamento financeiro', icon: 'wallet', perm: ['financeiro', 'edit'], run: () => App.openTransaction() },
     { label: 'Liberar acesso a colaborador', icon: 'shield', admin: true, run: () => App.openUserForm() },

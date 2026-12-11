@@ -14,13 +14,13 @@ App.api = async function api(path, opts = {}) {
   catch { throw new Error('Sem conexão com o servidor.'); }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !opts.allow401 && App.state.user) { App.state.user = null; App.renderLogin(); throw new Error(data.error || 'Sessão expirada.'); }
-  if (!res.ok) { const e = new Error(data.error || 'Erro inesperado.'); e.status = res.status; throw e; }
+  if (!res.ok) { const e = new Error(data.error || 'Erro inesperado.'); e.status = res.status; e.data = data; throw e; }
   return data;
 };
 App.get = (p) => App.api(p);
 App.post = (p, body) => App.api(p, { method: 'POST', body: body || {} });
 App.put = (p, body) => App.api(p, { method: 'PUT', body: body || {} });
-App.del = (p) => App.api(p, { method: 'DELETE', body: {} });
+App.del = (p, body) => App.api(p, { method: 'DELETE', body: body || {} });
 
 /* ---------- Permissões no cliente (o servidor é quem garante) ---------- */
 const RANK = { none: 0, view: 1, edit: 2 };
@@ -123,6 +123,7 @@ const ICONS = {
   send: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
   download: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
   share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>',
+  door: '<path d="M5.5 21V4.8c0-.6.4-1.1 1-1.2l9-1.5c.8-.1 1.5.5 1.5 1.3V21M3 21h18M13.5 12.5v.01"/><path d="M17 5h1.5c.8 0 1.5.7 1.5 1.5V21"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
   command: '<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/>',
 };

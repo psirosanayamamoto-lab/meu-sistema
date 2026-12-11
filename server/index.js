@@ -423,6 +423,16 @@ function apptData(req, b) {
     str(b.modality, 20) || 'presencial', APPT_STATUS.includes(b.status) ? b.status : 'agendado', str(b.notes, 1000),
     int(b.room_id), int(b.service_id), int(b.group_id)];
 }
+/* sala ocupada por sublocação ou por outro atendimento no mesmo horário */
+function roomBusy(roomId, start, end, ignoreId = 0) {
+  if (!roomId) return null;
+  const b = get(`SELECT t.name, r.name AS room FROM room_bookings b JOIN room_tenants t ON t.id = b.tenant_id JOIN rooms r ON r.id = b.room_id
+    WHERE b.room_id = ? AND b.status = 'reservado' AND b.start < ? AND b.end > ? LIMIT 1`, roomId, end, start);
+  if (b) return `${b.room} está sublocada para ${b.name} neste horário.`;
+  const a = get(`SELECT r.name AS room FROM appointments a JOIN rooms r ON r.id = a.room_id WHERE a.room_id = ? AND a.id <> ?
+    AND a.status NOT IN ('cancelado','remarcado') AND a.start < ? AND a.end > ? LIMIT 1`, roomId, ignoreId, end, start);
+  return a ? `${a.room} já está ocupada por outro atendimento neste horário.` : null;
+}
 function conflict(prof, start, end, ignoreId = 0) {
   return get(`SELECT id FROM appointments WHERE professional_id = ? AND id <> ? AND status NOT IN ('cancelado','remarcado')
     AND start < ? AND end > ?`, prof, ignoreId, end, start);
@@ -430,6 +440,7 @@ function conflict(prof, start, end, ignoreId = 0) {
 app.post('/api/appointments', auth, need('agenda', 'edit'), (req, res) => {
   const d = apptData(req, req.body || {});
   if (conflict(d[1], d[3], d[4]) && !req.body.force) fail(409, 'Já existe um atendimento neste horário para este profissional.');
+  const rb = roomBusy(d[9], d[3], d[4]); if (rb && !req.body.force) fail(409, rb);
   const r = run(`INSERT INTO appointments (patient_id, professional_id, title, start, end, type, modality, status, notes, room_id, service_id, group_id, created_by)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, ...d, req.user.id);
   const repeat = Math.min(int(req.body.repeat_weeks) || 0, 52);
@@ -453,6 +464,7 @@ app.put('/api/appointments/:id', auth, need('agenda', 'edit'), (req, res) => {
   const a = loadAppt(req, req.params.id);
   const d = apptData(req, { ...a, ...req.body });
   if (conflict(d[1], d[3], d[4], a.id) && !req.body.force) fail(409, 'Já existe um atendimento neste horário para este profissional.');
+  const rb = roomBusy(d[9], d[3], d[4], a.id); if (rb && !req.body.force) fail(409, rb);
   run(`UPDATE appointments SET patient_id=?, professional_id=?, title=?, start=?, end=?, type=?, modality=?, status=?, notes=?, room_id=?, service_id=?, group_id=? WHERE id=?`, ...d, a.id);
   audit(req, 'agendamento_alterado', 'appointment', a.id, d[7]);
   res.json(get(`${APPT_SELECT} WHERE a.id = ?`, a.id));
@@ -628,13 +640,15 @@ app.get('/api/audit', auth, adminOnly, (req, res) => {
 require('./extra')(app, { all, get, run, tx, S, P, audit, fail, str, int, cents, auth, need, adminOnly, ip,
   loadPatient, patientScope, shapePatient, apptScope, APPT_SELECT, TX_SELECT, localIso, settingsObj, safeDecrypt, conflict });
 
+require('./sublet')(app, { all, get, run, tx, P, audit, fail, str, int, cents, auth, need, adminOnly, localIso });
+
 require('./messages')(app, { all, get, run, tx, S, P, audit, fail, str, int, auth, need, adminOnly, ip,
   loadPatient, apptScope, APPT_SELECT, localIso, settingsObj });
 
 /* ---------- Erros ---------- */
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 app.use((err, req, res, _next) => {
-  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, ...(err.extra || {}) });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON inválido.' });
   console.error(err);
   res.status(500).json({ error: 'Erro interno. Tente novamente.' });
