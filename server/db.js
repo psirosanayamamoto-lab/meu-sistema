@@ -274,6 +274,22 @@ addColumn('rooms', 'period_hours', 'INTEGER DEFAULT 4');
 addColumn('rooms', 'monthly_rate_cents', 'INTEGER DEFAULT 0');
 addColumn('rooms', 'sublet', 'INTEGER DEFAULT 1');
 addColumn('rooms', 'description', 'TEXT');
+// Anamneses estruturadas (modelos Adulto, Infantil e Pessoa Idosa). Respostas criptografadas.
+db.exec(`
+CREATE TABLE IF NOT EXISTS anamneses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+  author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  model TEXT NOT NULL,
+  data_enc TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'rascunho',
+  interview_date TEXT,
+  progress INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_anam_patient ON anamneses(patient_id);
+`);
 // Salas da clínica criadas na primeira execução (podem ser renomeadas ou excluídas depois)
 if (!db.prepare("SELECT 1 FROM settings WHERE key = 'rooms_seeded'").get()) {
   if (!db.prepare('SELECT 1 FROM rooms LIMIT 1').get()) {

@@ -29,7 +29,11 @@
       { label: 'Aniversariantes', href: 'aniversarios', perm: ['mensagens'] },
       { label: 'Modelos e envio', href: 'mensagens-modelos', perm: ['mensagens'] },
     ] },
-    { id: 'prontuario', label: 'Prontuário', icon: 'file', href: 'relatorios', perm: ['relatorios'], lock: true },
+    { id: 'prontuario', label: 'Prontuário', icon: 'file', lock: true, items: [
+      { label: 'Anamneses', href: 'anamneses', perm: ['pacientes.clinico'], lock: true },
+      { label: 'Nova anamnese', act: () => App.openNewAnamnese(), perm: ['pacientes.clinico', 'edit'] },
+      { label: 'Evoluções e relatórios', href: 'relatorios', perm: ['relatorios'], lock: true },
+    ] },
     { id: 'financeiro', label: 'Financeiro', icon: 'wallet', items: [
       { section: 'Transações' },
       { label: 'Painel financeiro', href: 'financeiro', perm: ['financeiro'] },
@@ -97,6 +101,7 @@
     { label: 'Novo agendamento', icon: 'calendar', perm: ['agenda', 'edit'], run: () => App.openAppointment() },
     { label: 'Novo paciente', icon: 'user', perm: ['pacientes', 'edit'], run: () => App.openPatientForm() },
     { label: 'Reservar sala (sublocação)', icon: 'door', perm: ['salas', 'edit'], run: () => App.openRoomBooking({}, () => App.dispatch()) },
+    { label: 'Nova anamnese', icon: 'clipboard', perm: ['pacientes.clinico', 'edit'], run: () => App.openNewAnamnese() },
     { label: 'Nova evolução / relatório', icon: 'file', perm: ['relatorios', 'edit'], run: () => App.openReportEditor() },
     { label: 'Novo lançamento financeiro', icon: 'wallet', perm: ['financeiro', 'edit'], run: () => App.openTransaction() },
     { label: 'Liberar acesso a colaborador', icon: 'shield', admin: true, run: () => App.openUserForm() },

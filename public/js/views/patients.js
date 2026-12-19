@@ -107,14 +107,23 @@
             ${App.can('financeiro') ? `<div class="card card-pad"><h3 style="margin:0 0 8px;display:flex;gap:10px;align-items:center">${icon('wallet')} Valor da sessão</h3><div class="k-val" style="font-size:26px;font-weight:700">${App.money(p.session_fee_cents)}</div></div>` : ''}
           </div></div>`;
       } else if (tab === 'anamnese') {
+        await App.flushAnamnese();
+        const anams = await App.get(`/anamneses?patient_id=${p.id}`);
+        const canAn = App.can('pacientes.clinico', 'edit');
         body.innerHTML = `<div class="sensitive-banner">${icon('lock')}<span>Informações sigilosas, armazenadas com criptografia. Cada visualização é registrada na auditoria.</span></div>
-          <div class="card card-pad"><div class="dl" style="grid-template-columns:1fr">
+          <div class="card" style="margin-bottom:20px"><div class="card-head"><h3>${icon('clipboard')} Anamneses</h3>
+            ${canAn ? `<button class="btn sm primary" id="an-new">${icon('plus', 'sm')} Nova anamnese</button>` : ''}</div>
+            ${anams.length ? App.anamneseList(anams, false) : `<div class="card-pad an-empty">${icon('clipboard')}<div><b>Nenhuma anamnese ainda.</b><br><span class="faint">Modelos Adulto, Infantil e Pessoa idosa, com respostas em um toque e os dados do cadastro já preenchidos.</span></div>
+              ${canAn ? `<button class="btn" id="an-new2">${icon('plus')} Começar anamnese ${esc((App.ANAMNESE[App.anamneseModelFor(p.birth_date ? App.age(p.birth_date) : null)] || {}).label || '')}</button>` : ''}</div>`}</div>
+          <div class="card card-pad"><h3 style="margin:0 0 16px;display:flex;gap:10px;align-items:center">${icon('brain')} Resumo clínico</h3><div class="dl" style="grid-template-columns:1fr">
             <div><span>Queixa principal / demanda</span><b>${val(p.chief_complaint)}</b></div>
             <div><span>Hipótese diagnóstica / CID</span><b>${val(p.diagnosis)}</b></div>
             <div><span>Medicações em uso</span><b>${val(p.medications)}</b></div>
             <div><span>Histórico e anamnese</span><b>${val(p.history)}</b></div></div>
-            ${App.can('pacientes.clinico', 'edit') && App.can('pacientes', 'edit') ? `<button class="btn" style="margin-top:20px" id="an-edit">${icon('edit')} Editar anamnese</button>` : ''}</div>`;
+            ${App.can('pacientes.clinico', 'edit') && App.can('pacientes', 'edit') ? `<button class="btn" style="margin-top:20px" id="an-edit">${icon('edit')} Editar resumo clínico</button>` : ''}</div>`;
         b('#an-edit', () => App.openPatientForm(p, reload, 'clinico'));
+        b('#an-new', () => App.openNewAnamnese(p)); b('#an-new2', () => App.openNewAnamnese(p));
+        App.bindAnamneseList(body);
       } else if (tab === 'sessoes') {
         const list = await App.get(`/appointments?patient_id=${p.id}`);
         list.reverse();

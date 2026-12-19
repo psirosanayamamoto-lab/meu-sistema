@@ -11,7 +11,7 @@ const PERMISSIONS = [
   { key: 'pacientes', group: 'Pacientes', label: 'Cadastro de pacientes', desc: 'Nome, status, modalidade e profissional responsável.', levels: ['none', 'view', 'edit'] },
   { key: 'pacientes.contato', group: 'Pacientes', label: 'Contato e endereço', desc: 'Telefone, e-mail, endereço, responsável e contato de emergência.', levels: ['none', 'view', 'edit'] },
   { key: 'pacientes.documentos', group: 'Pacientes', label: 'Documentos pessoais', desc: 'CPF, RG e data de nascimento.', levels: ['none', 'view', 'edit'] },
-  { key: 'pacientes.clinico', group: 'Sigiloso', label: 'Dados clínicos (anamnese)', desc: 'Queixa principal, hipótese diagnóstica, medicações e histórico. Criptografado.', levels: ['none', 'view', 'edit'], sensitive: true },
+  { key: 'pacientes.clinico', group: 'Sigiloso', label: 'Dados clínicos (anamnese)', desc: 'Anamneses (modelos Adulto, Infantil e Pessoa idosa), queixa principal, hipótese diagnóstica, medicações e histórico. Criptografado.', levels: ['none', 'view', 'edit'], sensitive: true },
   { key: 'relatorios', group: 'Sigiloso', label: 'Relatórios e evoluções', desc: 'Evoluções de sessão, laudos, pareceres e relatos pessoais. Criptografado e auditado.', levels: ['none', 'view', 'edit'], sensitive: true },
   { key: 'financeiro', group: 'Administrativo', label: 'Financeiro', desc: 'Receitas, despesas, cobranças, recibos, documentos fiscais e repasses.', levels: ['none', 'view', 'edit'] },
   { key: 'indicadores', group: 'Administrativo', label: 'Relatórios gerenciais', desc: 'Painéis de clientes, sessões e relacionamento.', levels: ['none', 'view'] },

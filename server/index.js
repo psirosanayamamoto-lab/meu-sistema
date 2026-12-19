@@ -640,6 +640,8 @@ app.get('/api/audit', auth, adminOnly, (req, res) => {
 require('./extra')(app, { all, get, run, tx, S, P, audit, fail, str, int, cents, auth, need, adminOnly, ip,
   loadPatient, patientScope, shapePatient, apptScope, APPT_SELECT, TX_SELECT, localIso, settingsObj, safeDecrypt, conflict });
 
+require('./anamnese')(app, { all, get, run, S, P, audit, fail, str, int, auth, need, loadPatient, patientScope, safeDecrypt });
+
 require('./sublet')(app, { all, get, run, tx, P, audit, fail, str, int, cents, auth, need, adminOnly, localIso });
 
 require('./messages')(app, { all, get, run, tx, S, P, audit, fail, str, int, auth, need, adminOnly, ip,

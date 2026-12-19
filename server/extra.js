@@ -547,7 +547,7 @@ module.exports = function extra(app, c) {
   app.get('/api/export/:kind', auth, adminOnly, (req, res) => {
     const kind = String(req.params.kind);
     if (kind === 'backup') {
-      const tables = ['users', 'patients', 'appointments', 'reports', 'transactions', 'groups', 'group_members', 'services', 'rooms', 'room_tenants', 'room_bookings', 'booking_requests', 'settings'];
+      const tables = ['users', 'patients', 'appointments', 'reports', 'anamneses', 'transactions', 'groups', 'group_members', 'services', 'rooms', 'room_tenants', 'room_bookings', 'booking_requests', 'settings'];
       const data = {};
       for (const t of tables) data[t] = all(`SELECT * FROM ${t}`).map((r) => { const { password_hash, ...rest } = r; return t === 'users' ? rest : r; });
       audit(req, 'backup_exportado');

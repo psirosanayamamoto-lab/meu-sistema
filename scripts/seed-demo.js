@@ -75,6 +75,26 @@ tx(() => {
     run(`INSERT INTO reports (patient_id,author_id,type,title,content_enc,private,session_date) VALUES (?,?,?,?,?,?,?)`, pid, admin, 'evolucao', `Sessão ${8 + i} — evolução`,
       S.encrypt('Demanda trazida na sessão:\nConteúdo fictício para demonstração.\n\nIntervenções / técnicas utilizadas:\nReestruturação cognitiva.\n\nEncaminhamentos:\nManter frequência semanal.'), i === 1 ? 1 : 0, iso(addDays(new Date(), -i * 3)));
   });
+  // Anamneses de exemplo (dados fictícios): uma adulta em andamento e uma infantil concluída
+  const today0 = iso(new Date());
+  run('INSERT INTO anamneses (patient_id,author_id,model,data_enc,status,interview_date,progress) VALUES (?,?,?,?,?,?,?)', ids[0], admin, 'adulto', S.encrypt(JSON.stringify({
+    ent_data: today0, ent_prontuario: String(ids[0]), ent_modalidade: 'Online', ent_sessoes: '1ª', nome: 'Ana Beatriz Moreira', nascimento: '1991-12-14', idade: 35,
+    genero: 'Feminino', pronomes: 'Ela / dela', estado_civil: 'Casado(a)', escolaridade: 'Superior completo', profissao: 'Analista (fictício)',
+    reside: ['Cônjuge / companheiro(a)'], telefone: '(11) 90000-0000', email: 'paciente0@exemplo.com', encaminhado: 'Procura espontânea', conheceu: 'Instagram / redes sociais',
+    motivo: 'Ansiedade relacionada ao trabalho, dificuldade de sono. (dado fictício)', areas: ['Trabalho / estudos', 'Sono'],
+    sintomas: { r2: { on: 'Sim', txt: 'há 6 meses, piora à noite' }, r1: { on: 'Não' }, r3: { on: 'Não' } },
+    sono_qualidade: 4, sono_descansado: 'Às vezes', sono_ocorr: ['Insônia inicial'], sono_telas: 'Até a hora de dormir',
+  })), 'rascunho', today0, 14);
+  run('INSERT INTO anamneses (patient_id,author_id,model,data_enc,status,interview_date,progress) VALUES (?,?,?,?,?,?,?)', ids[2], admin, 'infantil', S.encrypt(JSON.stringify({
+    ent_data: iso(addDays(new Date(), -20)), ent_informantes: ['Mãe'], ent_modalidade: 'Presencial', nome: 'Carolina Souza', nascimento: '2012-12-21', genero: 'Menina',
+    escola_tipo: 'Particular', escola_ano: '8º ano, manhã', reside: ['Mãe', 'Irmãos'], resp1_nome: 'Responsável fictícia', resp1_parentesco: 'Mãe', resp1_escolaridade: 'Superior completo',
+    pais_situacao: 'Separados', guarda: 'Compartilhada', motivo: 'Dificuldade de concentração e ansiedade em provas. (dado fictício)',
+    gest_planejada: 'Planejada', gest_prenatal: 'Completo', parto_tipo: 'Cesárea', parto_semanas: 39,
+    marcos: { r5: { idade: '1 ano', av: 'No tempo esperado' }, r7: { idade: '1 ano', av: 'No tempo esperado' } },
+    comportamento: { r6: { on: 'Sim', txt: 'distrai-se com facilidade' }, r9: { on: 'Sim', txt: 'antes de provas' } },
+    esc_desempenho: 'Regular', esc_dificuldades: ['Atenção em sala', 'Matemática'], tela_uteis: '2 a 4h', tela_supervisao: 'Às vezes',
+    sint_impressao: 'Hipótese de ansiedade de desempenho; investigar atenção. (dado fictício)', sint_escalas: ['SDQ', 'SNAP-IV'], plano_freq: 'Semanal', plano_devolutivas: 'Mensal',
+  })), 'concluida', iso(addDays(new Date(), -20)), 22);
   const g = run(`INSERT INTO groups (name,kind,description,schedule,professional_id) VALUES (?,?,?,?,?)`,
     'Grupo de manejo da ansiedade', 'terapeutico', 'Grupo terapêutico com 8 encontros.', 'Quintas, 19h', admin).lastInsertRowid;
   [ids[0], ids[4], ids[6]].forEach((pid) => run('INSERT INTO group_members (group_id,patient_id) VALUES (?,?)', g, pid));
