@@ -651,6 +651,7 @@ require('./backup')(app, { db, all, get, run, S, audit, fail, str, int, auth, ad
 
 const { compileData } = require('./prontuario')(app, { express, all, get, run, S, P, audit, fail, str, int, auth, need, loadPatient, loadReport, patientScope, reportVisibility, safeDecrypt, settingsObj });
 require('./ia')(app, { get, run, S, audit, fail, str, auth, need, adminOnly, loadPatient, compileData });
+require('./documentos')(app, { all, get, run, S, P, audit, fail, str, int, auth, loadPatient, patientScope, safeDecrypt });
 require('./anamnese')(app, { all, get, run, S, P, audit, fail, str, int, auth, need, loadPatient, patientScope, safeDecrypt });
 
 require('./sublet')(app, { all, get, run, tx, P, audit, fail, str, int, cents, auth, need, adminOnly, localIso });

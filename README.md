@@ -14,6 +14,7 @@ Sistema web para gestão de consultório de psicologia, com capa de login person
 | **Gravação da sessão** 🔒 | Na evolução, grave o áudio da sessão direto no navegador (com pausa, cronômetro e "marcar momento" no texto). Exige confirmar o consentimento do(a) paciente; o áudio fica criptografado e cada escuta ou download vai para a auditoria. |
 | **Relatório do paciente** 🔒 | Reúne todos os registros do paciente no período: **relatório psicológico** no modelo da clínica (finalidade, histórico, hipóteses diagnósticas, observações e considerações clínicas, conclusão e recomendações — em texto corrido, sem listar as datas das sessões) ou **somente evolução clínica** (sessão a sessão, com frequência e faltas). Sai em PDF, Word ou impressão, com papel timbrado e assinatura. |
 | **Assistente de IA** 🔒 | Opcional, ativado pela administração com a chave da API da Anthropic (Claude). **Organizar com IA**: transforma anotações soltas ou ditadas da sessão no modelo padrão de evolução (Demanda / Intervenções / Observações / Plano). **Gerar relatório com IA**: analisa evoluções, anamnese e dados do acompanhamento e redige as seis seções do relatório psicológico. Nome, CPF e contatos do(a) paciente são retirados antes do envio; o resultado é sempre um rascunho para revisão. **Ditado** (opcional): a fala vira texto no editor, pelo reconhecimento de voz do navegador. |
+| **Documentos** | Menu próprio e aba no cadastro do paciente, com modelos em papel timbrado: **relatório psicológico**, **laudo** (Resolução CFP 06/2019), **declaração de comparecimento** (do paciente ou acompanhante, a partir da agenda), **recibo** (valor por extenso, a partir do lançamento financeiro), **dados para a NFS-e** (descrição pronta para copiar no Emissor Nacional e registro do nº da nota no financeiro), **encaminhamento** e **contrato de prestação de serviços** (com assinatura das duas partes). Os dados do cadastro entram sozinhos; o texto pode ser editado e salvo como modelo próprio. Tudo sai em PDF, Word ou impressão e fica guardado em *Documentos emitidos*. Cada tipo respeita a permissão do perfil (a secretária não vê laudo, encaminhamento nem relatório). |
 | **Financeiro** | Receitas e despesas, baixa de pagamento, recebimentos em atraso e gráfico dos últimos 6 meses. |
 | **Equipe e acessos** | Libere o acesso de colaboradores e escolha, função por função, o que cada pessoa pode **ver**, **editar** ou não acessar. Há modelos prontos (Secretaria, Psicóloga parceira, Estagiária, Financeiro). |
 | **Auditoria** | Registro de quem abriu cada relatório sigiloso ou ficha clínica, além de logins e alterações. |
@@ -131,6 +132,7 @@ server/          API (Express + SQLite nativo do Node)
   security.js    senhas, criptografia e limite de tentativas
   db.js          esquema do banco
   prontuario.js  gravações de áudio, assinatura e relatório compilado do paciente
+  documentos.js  documentos emitidos e modelos de texto por profissional
   ia.js          assistente de IA (evolução organizada e relatório redigido a partir do prontuário)
   anamnese.js    anamneses estruturadas
   backup.js      cópias de segurança, exportação e restauração

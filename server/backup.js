@@ -101,7 +101,7 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
         if (t === 'settings' && (/_enc$/.test(r.key) || /^brand_/.test(r.key))) continue;
         const nk = k.replace(/_enc$/, '');
         o[nk] = decryptAny(v);
-        if (t === 'anamneses' && nk === 'data') { try { o.data = JSON.parse(o.data || '{}'); } catch { /* mantém texto */ } }
+        if ((t === 'anamneses' || t === 'documents') && nk === 'data') { try { o.data = JSON.parse(o.data || '{}'); } catch { /* mantém texto */ } }
       }
       return o;
     }).filter((r) => Object.keys(r).length);
@@ -162,6 +162,7 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
     if (!includeClinical) {
       data.patients.forEach((p) => CLIN.forEach((c) => delete p[c]));
       delete data.reports; delete data.anamneses; delete data.report_audios;
+      if (data.documents) data.documents = data.documents.filter((d) => !['laudo', 'encaminhamento'].includes(d.model));
     }
     const byId = (t) => Object.fromEntries((data[t] || []).map((r) => [r.id, r]));
     const P = byId('patients'); const U = byId('users'); const R = byId('rooms'); const SV = byId('services'); const T = byId('room_tenants');
@@ -220,6 +221,11 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
         const txt = [`${r.title}`, `Tipo: ${r.type}`, `Paciente: ${pn(r.patient_id)}`, `Profissional: ${un(r.author_id)}`, `Data: ${fmtDate(r.session_date || r.created_at)}`,
           r.private ? 'Registro privado do(a) autor(a)' : '', `Criado em ${fmtDate(r.created_at)} · atualizado em ${fmtDate(r.updated_at)}`, '', String(r.content || '')].filter((x) => x !== '').join('\n');
         files.push({ name: uniq(`${folder(r.patient_id)}/relatorios/${(r.session_date || r.created_at || '').slice(0, 10)} - ${safeName(r.title)}.txt`), data: txt });
+      }
+      for (const d of data.documents || []) {
+        if (!d.patient_id) continue;
+        const txt = (d.data && d.data.text) || JSON.stringify(d.data || {}, null, 2);
+        files.push({ name: uniq(`${folder(d.patient_id)}/documentos/${(d.doc_date || d.created_at || '').slice(0, 10)} - ${safeName(d.title)}.txt`), data: `${txt}\n` });
       }
       for (const a of data.report_audios || []) {
         let audio;

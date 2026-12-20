@@ -331,6 +331,22 @@ CREATE TABLE IF NOT EXISTS report_audios (
   created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_audio_report ON report_audios(report_id);
+
+-- documentos emitidos a partir dos modelos (declaração, recibo, laudo, encaminhamento, contrato, NFS-e)
+CREATE TABLE IF NOT EXISTS documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER REFERENCES patients(id) ON DELETE CASCADE,
+  model TEXT NOT NULL,
+  title TEXT NOT NULL,
+  doc_date TEXT,
+  author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  transaction_id INTEGER,
+  appointment_id INTEGER,
+  data_enc TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_documents_patient ON documents(patient_id);
 `);
 // Assinatura (imagem) de cada profissional, usada nos documentos emitidos
 addColumn('users', 'signature_enc', 'TEXT');

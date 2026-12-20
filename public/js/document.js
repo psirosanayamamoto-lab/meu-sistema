@@ -70,12 +70,13 @@
     }
   };
 
-  Doc.signLines = (s) => [s.title || 'Psicóloga', crpOf(s.register) ? `CRP: ${crpOf(s.register)}` : ''].filter(Boolean);
+  Doc.signLines = (s) => [s.title || 'Psicóloga', crpOf(s.register) ? `CRP: ${crpOf(s.register)}` : '', ...(s.extra || [])].filter(Boolean);
   Doc.signHTML = (s) => `<div class="rd-sign">
     ${s.closing ? `<div class="rd-closing">${esc(s.closing)}</div>` : ''}
     ${s.place ? `<div class="rd-place">${esc(s.place)}</div>` : ''}
-    <div class="rd-sign-box">${s.image ? `<img class="rd-sig-img" src="${esc(s.image)}" alt="Assinatura">` : '<div class="rd-sig-space"></div><hr>'}
-      <b>${esc(s.name || '')}</b>${Doc.signLines(s).map((l) => `<br>${esc(l)}`).join('')}</div>
+    <div class="${s.others ? 'rd-sign-pair' : ''}">${(s.others || []).map((o) => `<div class="rd-sign-box"><div class="rd-sig-space"></div><hr><b>${esc(o.name || '')}</b>${(o.lines || []).map((l) => `<br>${esc(l)}`).join('')}</div>`).join('')}
+    <div class="rd-sign-box">${s.image ? `<img class="rd-sig-img" src="${esc(s.image)}" alt="Assinatura">${s.others ? '<hr>' : ''}` : '<div class="rd-sig-space"></div><hr>'}
+      <b>${esc(s.name || '')}</b>${Doc.signLines(s).map((l) => `<br>${esc(l)}`).join('')}</div></div>
   </div>`;
 
   /* Texto simples (para guardar cópia no prontuário) */
@@ -91,7 +92,11 @@
       else if (b.t === 'table') { L.push(b.head.join(' | ')); b.rows.forEach((r) => L.push(r.join(' | '))); }
       else if (b.t === 'entry') L.push('', `${b.head}${b.meta ? ` — ${b.meta}` : ''}`, b.text || '', b.foot || '');
     }
-    if (m.sign) L.push('', m.sign.closing || '', '', m.sign.place || '', '', '______________________________', m.sign.name || '', ...Doc.signLines(m.sign));
+    if (m.sign) {
+      L.push('', m.sign.closing || '', '', m.sign.place || '');
+      for (const o of m.sign.others || []) L.push('', '______________________________', o.name || '', ...(o.lines || []));
+      L.push('', '______________________________', m.sign.name || '', ...Doc.signLines(m.sign));
+    }
     return L.join('\n').replace(/\n{4,}/g, '\n\n\n');
   };
 
@@ -235,7 +240,12 @@
         para(run(m.sign.name || '', { b: true, sz: 20 }), { align: 'center', after: 0, keep: true, line: 240 }),
         ...Doc.signLines(m.sign).map((l, i, a) => para(run(l, { b: i === a.length - 1, sz: 18 }), { align: 'center', after: 0, line: 240, keep: i < a.length - 1 })),
       ].join('');
-      B.push(table([['<w:p/>', box]], [5070, 4000], { borders: false, pad: 0 }));
+      if (m.sign.others && m.sign.others.length) {
+        const ob = (o) => [para('', { before: 700, after: 0, keep: true }), para(run('______________________________', { color: '6F6F6F' }), { align: 'center', after: 20, keep: true }),
+          para(run(o.name || '', { b: true, sz: 20 }), { align: 'center', after: 0, keep: true, line: 240 }),
+          ...(o.lines || []).map((l) => para(run(l, { sz: 18 }), { align: 'center', after: 0, line: 240, keep: true }))].join('');
+        B.push(table([[ob(m.sign.others[0]), box]], [4535, 4535], { borders: false, pad: 0 }));
+      } else B.push(table([['<w:p/>', box]], [5070, 4000], { borders: false, pad: 0 }));
     }
     if (m.footer) B.push(para(run(m.footer, { sz: 16, i: true, color: '8A8A8A' }), { before: 480, align: 'both' }));
 

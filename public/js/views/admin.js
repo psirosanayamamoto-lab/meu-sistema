@@ -150,13 +150,13 @@
     backup_exportado: 'Baixou cópia de segurança', exportacao_completa: 'Exportou todos os dados', restauracao_agendada: 'Agendou restauração de cópia', restauracao_cancelada: 'Cancelou restauração', backup_configurado: 'Alterou cópias automáticas', backup_automatico_manual: 'Fez cópia automática',
     anamnese_visualizada: 'Abriu anamnese sigilosa', anamnese_criada: 'Iniciou anamnese', anamnese_concluida: 'Concluiu anamnese', anamnese_reaberta: 'Reabriu anamnese', anamnese_excluida: 'Excluiu anamnese',
     audio_gravado: 'Gravou áudio de sessão', audio_ouvido: 'Ouviu gravação de sessão', audio_baixado: 'Baixou gravação de sessão', audio_excluido: 'Excluiu gravação de sessão',
-    relatorio_compilado_gerado: 'Gerou relatório compilado do paciente', ia_relatorio_gerado: 'Gerou rascunho de relatório com IA', ia_evolucao_organizada: 'Organizou evolução com IA',
+    relatorio_compilado_gerado: 'Gerou relatório compilado do paciente', ia_relatorio_gerado: 'Gerou rascunho de relatório com IA', ia_evolucao_organizada: 'Organizou evolução com IA', documento_emitido: 'Emitiu documento', documento_alterado: 'Alterou documento', documento_excluido: 'Excluiu documento', documento_visualizado: 'Abriu documento emitido',
     ia_ativada: 'Ativou o assistente de IA', ia_desativada: 'Desativou o assistente de IA', ia_chave_alterada: 'Alterou a chave da IA', assinatura_cadastrada: 'Cadastrou assinatura', assinatura_removida: 'Removeu assinatura',
     relatorio_visualizado: 'Abriu relatório sigiloso', relatorio_criado: 'Criou relatório', relatorio_alterado: 'Editou relatório', relatorio_excluido: 'Excluiu relatório',
     lancamento_criado: 'Criou lançamento', lancamento_alterado: 'Alterou lançamento', lancamento_excluido: 'Excluiu lançamento',
     configuracoes_alteradas: 'Alterou configurações', logotipo_cadastrado: 'Cadastrou logotipo', logotipo_removido: 'Removeu logotipo',
   };
-  const SENSITIVE = ['ia_relatorio_gerado', 'ia_evolucao_organizada', 'audio_ouvido', 'audio_baixado', 'audio_excluido', 'relatorio_compilado_gerado', 'exportacao_completa', 'restauracao_agendada', 'backup_exportado', 'anamnese_visualizada', 'anamnese_excluida', 'relatorio_visualizado', 'ficha_clinica_visualizada', 'login_falhou', 'relatorio_excluido', 'paciente_excluido'];
+  const SENSITIVE = ['documento_excluido', 'ia_relatorio_gerado', 'ia_evolucao_organizada', 'audio_ouvido', 'audio_baixado', 'audio_excluido', 'relatorio_compilado_gerado', 'exportacao_completa', 'restauracao_agendada', 'backup_exportado', 'anamnese_visualizada', 'anamnese_excluida', 'relatorio_visualizado', 'ficha_clinica_visualizada', 'login_falhou', 'relatorio_excluido', 'paciente_excluido'];
 
   App.route('auditoria', {
     allowed: App.isAdmin,

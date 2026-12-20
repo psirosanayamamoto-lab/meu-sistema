@@ -51,6 +51,7 @@
       ['anamnese', 'Anamnese', 'brain', App.can('pacientes.clinico'), true],
       ['sessoes', 'Atendimentos', 'calendar', App.can('agenda')],
       ['relatorios', 'Relatórios e evoluções', 'file', App.can('relatorios'), true],
+      ['documentos', 'Documentos', 'clipboard', App.canDocuments && App.canDocuments()],
       ['financeiro', 'Financeiro', 'wallet', App.can('financeiro')],
     ].filter((t) => t[3]);
     let tab = sessionStorage.getItem('pt-tab') || 'geral';
@@ -108,6 +109,8 @@
             </div>
             ${App.can('financeiro') ? `<div class="card card-pad"><h3 style="margin:0 0 8px;display:flex;gap:10px;align-items:center">${icon('wallet')} Valor da sessão</h3><div class="k-val" style="font-size:26px;font-weight:700">${App.money(p.session_fee_cents)}</div></div>` : ''}
           </div></div>`;
+      } else if (tab === 'documentos') {
+        await App.renderPatientDocuments(body, p);
       } else if (tab === 'anamnese') {
         await App.flushAnamnese();
         const anams = await App.get(`/anamneses?patient_id=${p.id}`);

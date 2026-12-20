@@ -34,6 +34,11 @@
       { label: 'Nova anamnese', act: () => App.openNewAnamnese(), perm: ['pacientes.clinico', 'edit'] },
       { label: 'Evoluções e relatórios', href: 'relatorios', perm: ['relatorios'], lock: true },
     ] },
+    { id: 'documentos-g', label: 'Documentos', icon: 'clipboard', items: [
+      { label: 'Emitir documento', href: 'documentos', show: () => App.canDocuments && App.canDocuments() },
+      { label: 'Relatório psicológico', act: () => App.openReportPatientChooser(), perm: ['relatorios'] },
+      { label: 'Documentos emitidos', href: 'documentos-emitidos', show: () => App.canDocuments && App.canDocuments() },
+    ] },
     { id: 'financeiro', label: 'Financeiro', icon: 'wallet', items: [
       { section: 'Transações' },
       { label: 'Painel financeiro', href: 'financeiro', perm: ['financeiro'] },
@@ -83,7 +88,7 @@
       { label: 'Logs do sistema', href: 'auditoria', admin: true },
     ] },
   ];
-  const visible = (it) => (it.admin ? App.isAdmin() : !it.perm || App.can(it.perm[0], it.perm[1]));
+  const visible = (it) => (it.admin ? App.isAdmin() : it.show ? it.show() : !it.perm || App.can(it.perm[0], it.perm[1]));
   /* itens visíveis de um grupo, sem títulos de seção vazios */
   const groupItems = (g) => {
     const out = []; let sec = null;
@@ -104,6 +109,7 @@
     { label: 'Reservar sala (sublocação)', icon: 'door', perm: ['salas', 'edit'], run: () => App.openRoomBooking({}, () => App.dispatch()) },
     { label: 'Nova anamnese', icon: 'clipboard', perm: ['pacientes.clinico', 'edit'], run: () => App.openNewAnamnese() },
     { label: 'Nova evolução / relatório', icon: 'file', perm: ['relatorios', 'edit'], run: () => App.openReportEditor() },
+    { label: 'Emitir documento (declaração, recibo, contrato…)', icon: 'clipboard', run: () => App.go('#/documentos') },
     { label: 'Novo lançamento financeiro', icon: 'wallet', perm: ['financeiro', 'edit'], run: () => App.openTransaction() },
     { label: 'Liberar acesso a colaborador', icon: 'shield', admin: true, run: () => App.openUserForm() },
   ];
