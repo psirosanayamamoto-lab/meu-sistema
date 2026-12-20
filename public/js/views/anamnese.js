@@ -468,7 +468,7 @@
           <span><b>Profissional:</b> ${esc(a.author_name || '—')}${a.author_register ? ` — ${esc(a.author_register)}` : ''}</span>
           <span class="no-print" style="color:var(--gold)">${icon('lock', 'sm')} Sigiloso</span></div>
         ${model.sections.map((sec) => {
-          const fields = sec.id === 'declaracao' ? sec.fields.filter((f) => f.t === 'info') : sec.fields;
+          const { fields } = sec;
           // subtítulo só aparece se algo abaixo dele foi respondido
           const inner = fields.map((f, i) => {
             if (f.t === 'sub' && !blanks) {
@@ -478,12 +478,11 @@
             return docField(f, data, blanks);
           }).join('');
           const hasAnswer = sec.fields.some((f) => answerable(f) && filled(data[f.k]));
-          if (!blanks && !hasAnswer && sec.id !== 'declaracao') return '';
+          if (!blanks && !hasAnswer) return '';
           return `<section class="an-d-sec"><h3>${esc(sec.title)}</h3><div class="an-d-grid">${inner}</div></section>`;
         }).join('')}
-        <div class="an-d-place">${esc(data.decl_local || '')}${data.decl_local ? ', ' : 'Local e data: ____________________, '}${data.decl_data ? App.fmtDate(data.decl_data) : '____/____/________'}</div>
+        <div class="an-d-place">${esc(s.city || '')}${s.city ? ', ' : ''}${App.Doc.longDate(String(data.ent_data || a.created_at).slice(0, 10))}.</div>
         <div class="an-d-signs">
-          <div><hr>${esc(model.signer)}</div>
           <div><hr>${esc(a.author_name || '')}<br>${esc(a.author_title || 'Psicóloga')}${a.author_register ? ` · ${esc(a.author_register)}` : ''}</div>
         </div>
         <div class="faint no-print" style="margin-top:36px;font-size:12px;border-top:1px solid var(--border);padding-top:12px">Iniciada em ${App.fmtDateTime(a.created_at)} · atualizada em ${App.fmtDateTime(a.updated_at)} · ${a.progress || 0}% preenchida</div>`;

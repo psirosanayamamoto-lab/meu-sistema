@@ -124,11 +124,6 @@
     T('plano_honorarios', 'Honorários'), D('plano_inicio', 'Data de início'),
     ...extra,
   ];
-  const declaracao = () => [
-    I('Declaro que as informações prestadas são verdadeiras e autorizo seu registro em prontuário psicológico, de caráter sigiloso, mantido conforme a Resolução CFP nº 001/2009, o Código de Ética Profissional do Psicólogo e a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), para fins exclusivos de assistência psicológica.'),
-    T('decl_local', 'Local', { ph: 'Cidade' }), D('decl_data', 'Data', { today: true }),
-    R('decl_assinada', 'Declaração assinada', ['Sim, no papel', 'Sim, digitalmente', 'Pendente']),
-  ];
   const cabecalho = (extra) => sec('entrevista', 'Dados da entrevista', [
     D('ent_data', 'Data da entrevista', { today: true }), T('ent_prontuario', 'Prontuário nº', { pre: 'id' }),
     ...extra,
@@ -136,7 +131,7 @@
 
   /* ===================================================================== */
   const adulto = {
-    key: 'adulto', label: 'Adulto', short: 'Adulto', icon: 'user', ages: [18, 59], signer: 'Paciente',
+    key: 'adulto', label: 'Adulto', short: 'Adulto', icon: 'user', ages: [18, 59],
     title: 'Anamnese psicológica — Adulto', subtitle: 'Entrevista inicial em psicoterapia · Abordagem integrativa',
     intro: 'Roteiro semiestruturado de entrevista inicial em perspectiva integrativa (biopsicossocial e espiritual). Não precisa ser aplicado na íntegra nem em uma única sessão: em geral se distribui entre 1 e 3 encontros, priorizando o vínculo e a demanda trazida. Para adolescentes, combinar com o modelo infantil (dados de desenvolvimento) e ouvir também os responsáveis. O prontuário deve ser guardado por no mínimo 5 anos (Res. CFP nº 001/2009).',
     sections: [
@@ -238,7 +233,6 @@
       sec('eem', '20. Exame do estado mental', eem()),
       sec('risco', '21. Rastreamento de risco', [I(RISCO_NOTA, 'alert'), ...riscoSuicidio()]),
       sec('sintese', '22. Síntese clínica e plano terapêutico', sintese(['PHQ-9', 'GAD-7', 'Índice de Qualidade do Sono de Pittsburgh', 'DASS-21', 'IECP'])),
-      sec('declaracao', '23. Declaração e assinaturas', declaracao()),
     ],
   };
 
@@ -251,7 +245,7 @@
     T(`resp${n}_email`, 'E-mail'),
   ];
   const infantil = {
-    key: 'infantil', label: 'Infantil', short: 'Infantil', icon: 'smile', ages: [0, 11], signer: 'Responsável legal',
+    key: 'infantil', label: 'Infantil', short: 'Infantil', icon: 'smile', ages: [0, 11],
     title: 'Anamnese psicológica — Infantil', subtitle: 'Entrevista inicial com responsáveis · Abordagem integrativa',
     intro: 'Roteiro semiestruturado de entrevista inicial em perspectiva integrativa (biopsicossocial e espiritual). Não precisa ser aplicado na íntegra nem em uma única sessão: em geral se distribui entre 1 e 3 encontros, priorizando o vínculo e a demanda trazida. Realizar preferencialmente com os responsáveis sem a criança presente, seguida de sessão(ões) lúdica(s) com a criança. O atendimento de criança requer autorização de ao menos um dos responsáveis legais (art. 8º do Código de Ética Profissional do Psicólogo); em caso de pais separados, registrar a situação de guarda. O prontuário deve ser guardado por no mínimo 5 anos (Res. CFP nº 001/2009).',
     sections: [
@@ -395,14 +389,13 @@
       ]),
       sec('sintese', '24. Síntese clínica e plano terapêutico', sintese(['SDQ', 'CBCL', 'SNAP-IV', 'M-CHAT-R (até 30 meses)', 'Hora do Jogo Diagnóstica'],
         [R('plano_devolutivas', 'Devolutivas e orientação aos responsáveis', ['Mensal', 'Bimestral', 'Conforme necessidade'])])),
-      sec('declaracao', '25. Declaração e assinaturas', declaracao()),
     ],
   };
 
   /* ===================================================================== */
   const AVD_COL = [{ k: 'av', l: 'Nível', t: 'choice', opts: ['Independente', 'Ajuda parcial', 'Dependente'] }];
   const idosa = {
-    key: 'idosa', label: 'Pessoa idosa', short: 'Pessoa idosa', icon: 'heart', ages: [60, 130], signer: 'Paciente / responsável legal',
+    key: 'idosa', label: 'Pessoa idosa', short: 'Pessoa idosa', icon: 'heart', ages: [60, 130],
     title: 'Anamnese psicológica — Pessoa idosa', subtitle: 'Entrevista inicial em psicoterapia · Abordagem integrativa e multidimensional',
     intro: 'Roteiro semiestruturado de entrevista inicial em perspectiva integrativa (biopsicossocial e espiritual). Não precisa ser aplicado na íntegra nem em uma única sessão: em geral se distribui entre 1 e 3 encontros, priorizando o vínculo e a demanda trazida. Dirigir-se sempre à pessoa idosa, respeitando seu ritmo, audição e visão; ouvir familiar ou cuidador como informante complementar, com o consentimento dela, registrando a confiabilidade das informações. O prontuário deve ser guardado por no mínimo 5 anos (Res. CFP nº 001/2009).',
     sections: [
@@ -522,7 +515,6 @@
         R('risco_vulnerabilidade', 'Indicadores de vulnerabilidade', ['Não identificados', 'Identificados'], { det: 'Conduta', detOn: ['Identificados'], alert: ['Identificados'] }),
       ]),
       sec('sintese', '24. Síntese clínica e plano terapêutico', sintese(['GDS-15', 'MEEM', 'MoCA', 'Escala de Katz', 'Escala de Lawton', 'Inventário de Ansiedade Geriátrica'])),
-      sec('declaracao', '25. Declaração e assinaturas', declaracao()),
     ],
   };
 
