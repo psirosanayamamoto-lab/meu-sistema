@@ -6,6 +6,31 @@ const { DatabaseSync } = require('node:sqlite');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
+/* Restauração de cópia de segurança agendada pela tela "Backup e migração":
+   troca o banco e a chave antes de abrir, guardando os atuais em backups/antes-da-restauracao-… */
+(function applyPendingRestore() {
+  const dir = path.join(DATA_DIR, 'restore');
+  const flag = path.join(dir, 'pending.json');
+  if (!fs.existsSync(flag)) return;
+  try {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const keep = path.join(DATA_DIR, 'backups', `antes-da-restauracao-${stamp}`);
+    fs.mkdirSync(keep, { recursive: true });
+    for (const f of ['clinica.db', 'clinica.db-wal', 'clinica.db-shm', '.secret.key']) {
+      const src = path.join(DATA_DIR, f);
+      if (fs.existsSync(src)) fs.renameSync(src, path.join(keep, f));
+    }
+    fs.renameSync(path.join(dir, 'clinica.db'), path.join(DATA_DIR, 'clinica.db'));
+    fs.renameSync(path.join(dir, 'secret.key'), path.join(DATA_DIR, '.secret.key'));
+    fs.chmodSync(path.join(DATA_DIR, '.secret.key'), 0o600);
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.writeFileSync(path.join(DATA_DIR, 'last-restore.json'), JSON.stringify({ at: new Date().toISOString(), previous: keep }));
+    console.log('✓ Cópia de segurança restaurada. Dados anteriores guardados em', keep);
+  } catch (e) {
+    console.error('✗ Falha ao aplicar a restauração pendente:', e.message);
+  }
+})();
+
 const db = new DatabaseSync(path.join(DATA_DIR, 'clinica.db'));
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 

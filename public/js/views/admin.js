@@ -147,12 +147,13 @@
     usuario_criado: 'Criou acesso', permissoes_alteradas: 'Alterou acesso/permissões', sessoes_encerradas: 'Encerrou sessões de usuário',
     paciente_criado: 'Cadastrou paciente', paciente_alterado: 'Alterou cadastro de paciente', paciente_excluido: 'Excluiu paciente', ficha_clinica_visualizada: 'Abriu ficha com dados clínicos',
     agendamento_criado: 'Criou agendamento', agendamento_alterado: 'Alterou agendamento', agendamento_excluido: 'Excluiu agendamento',
+    backup_exportado: 'Baixou cópia de segurança', exportacao_completa: 'Exportou todos os dados', restauracao_agendada: 'Agendou restauração de cópia', restauracao_cancelada: 'Cancelou restauração', backup_configurado: 'Alterou cópias automáticas', backup_automatico_manual: 'Fez cópia automática',
     anamnese_visualizada: 'Abriu anamnese sigilosa', anamnese_criada: 'Iniciou anamnese', anamnese_concluida: 'Concluiu anamnese', anamnese_reaberta: 'Reabriu anamnese', anamnese_excluida: 'Excluiu anamnese',
     relatorio_visualizado: 'Abriu relatório sigiloso', relatorio_criado: 'Criou relatório', relatorio_alterado: 'Editou relatório', relatorio_excluido: 'Excluiu relatório',
     lancamento_criado: 'Criou lançamento', lancamento_alterado: 'Alterou lançamento', lancamento_excluido: 'Excluiu lançamento',
     configuracoes_alteradas: 'Alterou configurações', logotipo_cadastrado: 'Cadastrou logotipo', logotipo_removido: 'Removeu logotipo',
   };
-  const SENSITIVE = ['anamnese_visualizada', 'anamnese_excluida', 'relatorio_visualizado', 'ficha_clinica_visualizada', 'login_falhou', 'relatorio_excluido', 'paciente_excluido'];
+  const SENSITIVE = ['exportacao_completa', 'restauracao_agendada', 'backup_exportado', 'anamnese_visualizada', 'anamnese_excluida', 'relatorio_visualizado', 'ficha_clinica_visualizada', 'login_falhou', 'relatorio_excluido', 'paciente_excluido'];
 
   App.route('auditoria', {
     allowed: App.isAdmin,

@@ -59,15 +59,16 @@
         ['pacientes', 'users', 'Clientes', 'Cadastro completo (sem dados clínicos), em planilha CSV.'],
         ['sessoes', 'calendar', 'Sessões e agenda', 'Todos os atendimentos com situação e pagamento.'],
         ['financeiro', 'wallet', 'Financeiro', 'Receitas, despesas e documentos fiscais.'],
-        ['backup', 'shield', 'Cópia de segurança completa', 'Arquivo JSON com todo o sistema. Relatórios e anamneses seguem criptografados.'],
+        ['backup', 'shield', 'Backup completo e migração', 'Cópia protegida por senha, exportação de todos os dados para outro sistema e cópias automáticas.'],
       ];
       el.innerHTML = `${App.pageHead('Exportar registros', 'Baixe seus dados em planilha (abre no Excel e Google Planilhas) ou uma cópia de segurança.', '', 'Minha clínica')}
         <div class="grid cols-2" id="xp-list">${items.map(([k, ic, t, d]) => `<div class="card xp-card"><div class="k-ico">${icon(ic)}</div><div class="grow"><b>${t}</b><small class="muted">${d}</small></div>
-          <button class="btn ${k === 'backup' ? 'primary' : ''}" data-k="${k}">${icon('upload')} Baixar</button></div>`).join('')}</div>
-        <div class="info-banner" style="margin-top:20px">${icon('lock')}<span>Toda exportação fica registrada nos Logs do sistema. Guarde os arquivos em local seguro — eles contêm dados pessoais protegidos pela LGPD. Para restaurar a cópia de segurança, também é necessário o arquivo <code>data/.secret.key</code>.</span></div>`;
+          <button class="btn ${k === 'backup' ? 'primary' : ''}" data-k="${k}">${icon(k === 'backup' ? 'arrowR' : 'upload')} ${k === 'backup' ? 'Abrir' : 'Baixar'}</button></div>`).join('')}</div>
+        <div class="info-banner" style="margin-top:20px">${icon('lock')}<span>Toda exportação fica registrada nos Logs do sistema. Guarde os arquivos em local seguro — eles contêm dados pessoais protegidos pela LGPD. Para a cópia de segurança completa (com restauração) use <a href="#/backup">Backup e migração</a>.</span></div>`;
       App.$('#xp-list').onclick = async (e) => {
         const b = e.target.closest('[data-k]'); if (!b) return;
         const k = b.dataset.k; const d = App.isoDate(new Date());
+        if (k === 'backup') return App.go('#/backup');
         try { await App.busy(b, () => App.download(`/export/${k}`, `${k}-${d}.${k === 'backup' ? 'json' : 'csv'}`)); App.toast('Arquivo gerado.'); } catch (ex) { App.handle(ex); }
       };
     },

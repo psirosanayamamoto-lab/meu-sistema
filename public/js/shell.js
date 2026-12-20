@@ -76,6 +76,7 @@
       { label: 'Aparência e fontes', href: 'aparencia' },
       { label: 'Identidade visual', href: 'configuracoes', admin: true },
       { label: 'Equipe e acessos', href: 'equipe', admin: true },
+      { label: 'Backup e migração', href: 'backup', admin: true },
       { label: 'Exportar registros', href: 'exportar', admin: true },
       { label: 'Importar registros', href: 'importar', admin: true },
       { label: 'Logs de notificações', href: 'logs-notificacoes', perm: ['mensagens'] },

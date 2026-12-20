@@ -1,7 +1,7 @@
 'use strict';
 const path = require('node:path');
 const express = require('express');
-const { all, get, run, tx } = require('./db');
+const { db, all, get, run, tx, DATA_DIR } = require('./db');
 const S = require('./security');
 const P = require('./permissions');
 
@@ -57,6 +57,8 @@ function setSessionCookie(req, res, token, maxAgeSec) {
 
 /* Exige JSON nas requisições que alteram dados (proteção extra contra CSRF). */
 app.use('/api', (req, res, next) => {
+  // exceção: envio do arquivo de cópia de segurança, identificado por um cabeçalho próprio
+  if (req.method === 'POST' && req.path === '/backup/restore' && req.is('application/octet-stream') && req.get('X-Restore-Request') === '1') return next();
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method) && !req.is('application/json')) {
     return res.status(415).json({ error: 'Envie os dados em JSON.' });
   }
@@ -640,6 +642,8 @@ app.get('/api/audit', auth, adminOnly, (req, res) => {
 require('./extra')(app, { all, get, run, tx, S, P, audit, fail, str, int, cents, auth, need, adminOnly, ip,
   loadPatient, patientScope, shapePatient, apptScope, APPT_SELECT, TX_SELECT, localIso, settingsObj, safeDecrypt, conflict });
 
+require('./backup')(app, { db, all, get, run, S, audit, fail, str, int, auth, adminOnly, DATA_DIR, BRAND_DIR });
+
 require('./anamnese')(app, { all, get, run, S, P, audit, fail, str, int, auth, need, loadPatient, patientScope, safeDecrypt });
 
 require('./sublet')(app, { all, get, run, tx, P, audit, fail, str, int, cents, auth, need, adminOnly, localIso });
@@ -652,6 +656,8 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrad
 app.use((err, req, res, _next) => {
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, ...(err.extra || {}) });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON inválido.' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Arquivo grande demais.' });
+  if (!err.type && Number.isInteger(err.status) && err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: err.message });
   console.error(err);
   res.status(500).json({ error: 'Erro interno. Tente novamente.' });
 });

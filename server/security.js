@@ -52,11 +52,11 @@ function encrypt(text) {
   return `v1:${iv.toString('base64')}:${cipher.getAuthTag().toString('base64')}:${ct.toString('base64')}`;
 }
 
-function decrypt(payload) {
+function decrypt(payload, key = KEY) {
   if (!payload) return '';
   const [v, ivB64, tagB64, ctB64] = String(payload).split(':');
   if (v !== 'v1') return String(payload);
-  const decipher = crypto.createDecipheriv('aes-256-gcm', KEY, Buffer.from(ivB64, 'base64'));
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivB64, 'base64'));
   decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
   return Buffer.concat([decipher.update(Buffer.from(ctB64, 'base64')), decipher.final()]).toString('utf8');
 }
@@ -85,5 +85,6 @@ const loginSucceeded = (key) => attempts.delete(key);
 module.exports = {
   hashPassword, verifyPassword, validatePasswordStrength,
   encrypt, decrypt, newToken, sha256,
+  keyHex: () => KEY.toString('hex'), keyFromEnv: () => !!process.env.CLINIC_KEY,
   loginBlocked, loginFailed, loginSucceeded,
 };

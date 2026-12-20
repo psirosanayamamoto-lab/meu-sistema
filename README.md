@@ -57,7 +57,23 @@ O servidor aplica as permissões: os dados que uma pessoa não pode ver nem cheg
 - Toda abertura de relatório ou ficha clínica fica registrada na auditoria.
 - Colaboradores criam a própria senha no primeiro acesso.
 
-> ⚠️ **Faça backup da pasta `data/`**, principalmente do arquivo `data/.secret.key`. Sem esse arquivo, os relatórios criptografados **não podem ser lidos**. Também é possível definir a chave pela variável `CLINIC_KEY` (64 caracteres hexadecimais).
+> ⚠️ A chave de criptografia fica em `data/.secret.key` (ou na variável `CLINIC_KEY`, 64 caracteres hexadecimais). Sem ela, os dados sigilosos **não podem ser lidos** — por isso ela vai junto, cifrada, na cópia protegida descrita abaixo.
+
+## Backup e migração
+
+Em **Minha clínica → Backup e migração** (somente administração; toda ação pede a senha do administrador e fica nos logs):
+
+- **Cópia de segurança completa (`.rybackup`)** — banco de dados inteiro + chave de criptografia, num arquivo cifrado com AES-256 a partir de uma senha escolhida na hora. Restaura o sistema exatamente como estava, neste ou em outro servidor.
+- **Exportar para outro sistema (`.zip`)** — tudo em formatos abertos e legíveis: `planilhas/` (CSV para Excel/Google Planilhas), `dados-completos.json` (todas as tabelas), `tabelas/` (uma planilha por tabela), `prontuarios/` (uma pasta por paciente com anamneses, relatórios e resumo clínico em texto) e `marca/` (logotipos). É possível exportar sem os dados clínicos.
+- **Cópias automáticas diárias** em `data/backups/`, com prazo de guarda configurável (7 a 365 dias).
+- **Restaurar** — envie o `.rybackup` e a senha; o sistema confere a cópia (integridade e chave) e aplica a troca no próximo início, guardando os dados atuais em `data/backups/antes-da-restauracao-…`.
+
+Também pela linha de comando (por exemplo, num agendamento diário para um HD externo):
+
+```bash
+BACKUP_PASSWORD='senha-forte' npm run backup -- /caminho/da/pasta
+BACKUP_PASSWORD='senha-forte' npm run backup -- --restaurar arquivo.rybackup
+```
 
 ## Logotipos (kit de marca)
 

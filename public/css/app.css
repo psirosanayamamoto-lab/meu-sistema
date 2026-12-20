@@ -1167,3 +1167,29 @@ table.table { width: 100%; border-collapse: collapse; }
 .an-intro summary { cursor: pointer; padding: 11px 14px; display: flex; gap: 8px; align-items: center; font-weight: 600; list-style: none; }
 .an-intro summary::-webkit-details-marker { display: none; }
 .an-intro p { margin: 0; padding: 0 16px 14px; line-height: 1.6; font-style: italic; }
+
+/* =========================================================
+   BACKUP E MIGRAÇÃO
+   ========================================================= */
+.bk-alert { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; border-radius: var(--radius); margin-bottom: 14px; font-size: 13.5px; line-height: 1.55;
+  background: color-mix(in srgb, var(--teal) 9%, transparent); border: 1px solid color-mix(in srgb, var(--teal) 28%, transparent); }
+.bk-alert > .icon { flex: none; color: var(--teal); margin-top: 2px; }
+.bk-alert.warn { background: color-mix(in srgb, var(--amber) 11%, transparent); border-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+.bk-alert.warn > .icon { color: var(--amber); }
+.bk-alert code, .bk-card code { font-size: 12px; }
+.bk-kpis { margin: 6px 0 20px; }
+.bk-cards { align-items: stretch; }
+.bk-card { padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+.bk-card h3 { margin: 4px 0 0; font-family: var(--font-display); font-weight: var(--display-weight, 600); font-size: 22px; }
+.bk-card p { margin: 0; font-size: 13.5px; line-height: 1.6; }
+.bk-card .btn { margin-top: auto; align-self: flex-start; }
+.bk-ic { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+.bk-ic.gold { background: color-mix(in srgb, var(--gold) 15%, transparent); color: var(--gold); }
+.bk-list { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 5px; font-size: 13px; color: var(--text-2); }
+.bk-list li { display: flex; gap: 8px; align-items: center; }
+.bk-list .icon { color: var(--teal); }
+.bk-row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.bk-opt { padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border)); align-items: flex-start; }
+.switch-row { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; cursor: pointer; }
+.switch-row input { width: 17px; height: 17px; accent-color: var(--accent); }
+@media (max-width: 640px) { .bk-kpis { grid-template-columns: 1fr 1fr; } .bk-card .btn { align-self: stretch; } }
