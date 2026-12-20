@@ -72,7 +72,7 @@
           <div class="seg cmp-mode" role="tablist">
             <button class="${geral ? 'on' : ''}" data-mode="geral">${icon('book', 'sm')} Relatório geral</button>
             <button class="${geral ? '' : 'on'}" data-mode="evolucao">${icon('activity', 'sm')} Evolução clínica</button></div>
-          <p class="faint cmp-help">${geral ? 'Relatório psicológico completo (estrutura da Resolução CFP nº 06/2019), com a compilação de todas as sessões em anexo.' : 'Registro de evolução clínica sessão a sessão, com frequência e presença no período.'}</p>
+          <p class="faint cmp-help">${geral ? 'Relatório psicológico no modelo da clínica, a pedido do(a) paciente (estrutura da Resolução CFP nº 06/2019). Opcional: todas as sessões compiladas em anexo.' : 'Registro de evolução clínica sessão a sessão, com frequência e presença no período.'}</p>
           <div class="cmp-sec"><b>Período</b>
             <div class="grid-2">${App.field('De', 'from', st.from, { type: 'date' })}${App.field('Até', 'to', st.to, { type: 'date' })}</div>
             <div class="chips cmp-chips">${[['all', 'Todo o acompanhamento'], ['3', 'Últimos 3 meses'], ['6', 'Últimos 6 meses'], ['y', 'Este ano']].map(([k, l]) => `<button class="chip" data-per="${k}">${l}</button>`).join('')}</div>
@@ -313,7 +313,7 @@
     App.modal({
       title: 'Emitir relatório do paciente', icon: 'book', size: 'wide',
       body: `<div class="rp-pick-grid">
-        <button class="rp-pick" data-m="geral">${icon('book')}<b>Relatório geral</b><span>Relatório psicológico completo — identificação, demanda, procedimento, análise e conclusão — com todas as sessões compiladas em anexo.</span></button>
+        <button class="rp-pick" data-m="geral">${icon('book')}<b>Relatório geral</b><span>Relatório psicológico no modelo da clínica — finalidade, histórico, hipóteses diagnósticas, observações e considerações clínicas, conclusão e recomendações — a partir de todas as sessões registradas.</span></button>
         <button class="rp-pick" data-m="evolucao">${icon('activity')}<b>Somente evolução clínica</b><span>Registro de evolução sessão a sessão, com frequência e presença no período escolhido.</span></button></div>
         <p class="faint" style="font-size:12.5px;margin:14px 0 0">Você poderá ajustar o período, revisar os textos e então baixar em PDF, Word ou imprimir — com seu logotipo e sua assinatura.</p>`,
       onMount(m, close) { m.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { close(); App.go(`#/relatorio-paciente/${p.id}?modo=${b.dataset.m}`); }; }); },
