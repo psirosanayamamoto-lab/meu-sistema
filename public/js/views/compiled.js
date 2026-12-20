@@ -5,31 +5,6 @@
   const Doc = () => App.Doc;
   const d10 = (v) => String(v || '').slice(0, 10);
   const br = (v) => (v ? App.fmtDate(v) : '');
-  const cut = (s, n = 260) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1).trim()}…` : s; };
-
-  // separa a evolução nos tópicos do modelo (Demanda / Intervenções / Observações / Plano)
-  const TOPICS = [
-    ['demanda', /^(demanda|tema|queixa|assunto)/i],
-    ['intervencoes', /^(interven|técnica|tecnica|procedimento|manejo)/i],
-    ['observacoes', /^(observa|impress|análise|analise|percep)/i],
-    ['plano', /^(encaminhamento|plano|tarefa|próxima|proxima|combinado)/i],
-  ];
-  function topics(text) {
-    const out = { demanda: [], intervencoes: [], observacoes: [], plano: [], livre: [] };
-    let cur = 'livre';
-    for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
-      const line = raw.trim().replace(/^\[\d+:\d{2}(:\d{2})?\]\s*/, '');
-      const h = /^([^:]{3,70}):\s*(.*)$/.exec(line);
-      if (h) {
-        const t = TOPICS.find(([, re]) => re.test(h[1].trim()));
-        if (t) { cur = t[0]; if (h[2]) out[cur].push(h[2]); continue; }
-      }
-      if (line) out[cur].push(line.replace(/^\[\d+:\d{2}(:\d{2})?\]\s*/, ''));
-    }
-    for (const k of Object.keys(out)) out[k] = out[k].join(' ').trim();
-    if (!out.observacoes && out.livre) out.observacoes = out.livre;
-    return out;
-  }
 
   function frequency(dates) {
     if (dates.length < 3) return '';
@@ -84,14 +59,18 @@
             <label class="check"><input type="checkbox" data-fonte="neuro" ${st.fontes.neuro ? 'checked' : ''}> <span>Avaliação neuropsicológica</span></label>
             ${data && data.patient.cpf ? `<label class="check"><input type="checkbox" id="cmp-cpf" ${st.cpf ? 'checked' : ''}> <span>Mostrar o CPF na identificação</span></label>` : ''}</div>
           <div class="cmp-sec"><b>Conteúdo</b>
+            ${App.state.ia && App.state.ia.enabled ? `<div class="ia-gen">
+              <button class="btn primary" id="cmp-ia">${icon('sparkle')} Gerar relatório com IA</button>
+              <span class="faint">A IA analisa todas as evoluções, a anamnese e os dados do período e redige as seis seções. Você revisa antes de emitir.</span>
+              ${st._ia ? `<div class="ia-done">${icon('check', 'sm')} Texto gerado pela IA a partir de ${st._ia} — revise e ajuste antes de emitir.</div>` : ''}</div>` : ''}
             ${ta('finalidade', '1. Identificação e finalidade do documento', 7)}
-            ${ta('historico', '2. Histórico de acompanhamento', 7, '(datas e frequência da agenda)')}
+            ${ta('historico', '2. Histórico de acompanhamento', 7)}
             ${ta('hipoteses', 'Hipóteses diagnósticas', 3, '(uma por linha — ex.: F41.1 – Transtorno de ansiedade generalizada)')}
-            ${ta('observacoes', '3. Observações clínicas', 9, '(rascunho a partir das evoluções)')}
+            ${ta('observacoes', '3. Observações clínicas', 9)}
             ${ta('consideracoes', '4. Considerações clínicas', 7)}
-            <button class="btn sm ghost" id="cmp-redraft">${icon('sparkle', 'sm')} Refazer rascunhos a partir das evoluções</button>
             ${ta('conclusao', '5. Conclusão', 5)}
-            ${ta('recomendacoes', '6. Recomendações', 5)}</div>` : ''}
+            ${ta('recomendacoes', '6. Recomendações', 5)}
+            <button class="btn sm ghost" id="cmp-redraft">${icon('layers', 'sm')} Restaurar os textos-modelo</button></div>` : ''}
           <div class="cmp-sec"><b>Incluir</b>
             ${ck('frequencia', 'Resumo de frequência (sessões, faltas, assiduidade)')}
             ${ck('tabela', 'Tabela com todos os atendimentos do período')}
@@ -126,10 +105,11 @@
         App.$('#cmp-sigset').onclick = () => Doc().openSignatureSetup((s) => { sig = s; drawSide(); preview(); });
         const rd = App.$('#cmp-redraft');
         if (rd) rd.onclick = async () => {
-          if (!await App.confirm('Refazer rascunhos', 'Os textos de Observações clínicas e Considerações clínicas serão substituídos por novos rascunhos gerados a partir das evoluções.', { okText: 'Refazer' })) return;
-          for (const k of ['observacoes', 'consideracoes']) { st[k] = DRAFTS[k](); st[`_auto_${k}`] = st[k]; }
-          drawSide(); preview();
+          if (!await App.confirm('Restaurar textos-modelo', 'Todos os textos do relatório voltarão ao modelo padrão da clínica, e o que foi escrito ou gerado será substituído.', { okText: 'Restaurar' })) return;
+          st._ia = null; redraft(true); drawSide();
         };
+        const gen = App.$('#cmp-ia');
+        if (gen) gen.onclick = () => generateIA();
       };
 
       /* ---------- textos sugeridos ---------- */
@@ -167,36 +147,19 @@
           if (motivo) L[L.length ? L.length - 1 : 0] = `${L.length ? `${L[L.length - 1]} ` : ''}O início do acompanhamento ocorreu em contexto de ${lc(motivo)}.`;
           const n = sessionsDone(); const freq = frequency(done().map((x) => x.start));
           const mods = [...new Set(done().map((x) => (App.DICT.modality[x.modality] || x.modality || '').toLowerCase()).filter(Boolean))];
-          if (n) L.push(`No período considerado neste documento (${periodTxt()}), foram realizadas ${n} ${n === 1 ? 'sessão' : 'sessões'} de psicoterapia individual${mods.length ? `, na modalidade ${mods.join(' e ')}` : ''}${freq ? `, com frequência predominantemente ${freq}` : ''}.`);
+          if (n) L.push(`O acompanhamento ocorre por meio de sessões de psicoterapia individual${mods.length ? `, na modalidade ${mods.join(' e ')}` : ''}${freq ? `, com frequência predominantemente ${freq}` : ''}.`);
           L.push(`[Descreva o contexto em que o acompanhamento teve início, os fatores relatados ${pel()} paciente e a evolução do quadro ao longo do processo terapêutico.]`);
           return L.join('\n\n');
         },
         hipoteses: () => (P().diagnosis ? String(P().diagnosis).split(/\n|;/).map((x) => x.trim().replace(/^[•\-*]\s*/, '')).filter(Boolean).join('\n') : ''),
-        observacoes: () => {
-          const T = compile();
-          const L = [`Durante o acompanhamento psicológico foram observadas manifestações clínicas relevantes envolvendo aspectos emocionais, cognitivos e comportamentais.`,
-            '[Descreva os sintomas mais frequentemente observados, o funcionamento cognitivo e as manifestações comportamentais. Use os registros abaixo, extraídos das evoluções, como apoio e depois apague-os.]'];
-          if (T.observacoes.length) L.push(`Registros das evoluções — observações clínicas:\n${T.observacoes.join('\n')}`);
-          if (T.demanda.length) L.push(`Registros das evoluções — temas trazidos nas sessões:\n${T.demanda.join('\n')}`);
-          return L.join('\n\n');
-        },
-        consideracoes: () => {
-          const T = compile();
-          const L = [`A análise do acompanhamento psicológico, associada à evolução temporal dos sintomas e aos relatos apresentados ${pel()} paciente ao longo do processo terapêutico, evidencia [descreva a compreensão clínica do quadro, os fatores associados e as repercussões em seu funcionamento].`];
-          if (T.intervencoes.length) L.push(`Intervenções realizadas ao longo do processo (das evoluções):\n${T.intervencoes.join('\n')}`);
-          return L.join('\n\n');
-        },
+        observacoes: () => [
+          `Durante o acompanhamento psicológico foram observadas manifestações clínicas relevantes envolvendo aspectos emocionais, cognitivos e comportamentais.`,
+          `[Descreva, em visão de conjunto, os sintomas mais frequentemente observados ao longo do processo, o funcionamento emocional e cognitivo e as manifestações comportamentais, sem relatar sessão a sessão.]`,
+        ].join('\n\n'),
+        consideracoes: () => `A análise do acompanhamento psicológico, associada à evolução temporal dos sintomas e aos relatos apresentados ${pel()} paciente ao longo do processo terapêutico, evidencia [descreva a compreensão clínica do quadro, os fatores associados, as intervenções trabalhadas e as repercussões em seu funcionamento].`,
         conclusao: () => `Considerando a avaliação clínica ao longo do acompanhamento psicológico${st.fontes.psiq ? ' e a integração com o acompanhamento psiquiátrico em curso' : ''}, conclui-se que ${G() === 'o(a)' ? 'o(a)' : G()} paciente [descreva o quadro atual e o funcionamento emocional, cognitivo e adaptativo observado no momento].`,
         recomendacoes: () => `Recomenda-se a continuidade do acompanhamento psicológico${st.fontes.psiq ? ', associado à manutenção do tratamento psiquiátrico atualmente em curso' : ''}. [Inclua orientações, encaminhamentos e as condições para reavaliação.]`,
       };
-      function compile() {
-        const T = { demanda: [], intervencoes: [], observacoes: [] };
-        for (const r of evolutions()) {
-          const t = topics(r.content); const dt = App.fmtDate(r.session_date || r.created_at).slice(0, 5);
-          for (const k of Object.keys(T)) if (t[k]) T[k].push(`• ${dt} — ${cut(t[k], 230)}`);
-        }
-        return T;
-      }
       // refaz os rascunhos que ainda não foram editados à mão
       function redraft(force) {
         for (const k of Object.keys(DRAFTS)) {
@@ -204,6 +167,34 @@
         }
         side.querySelectorAll('textarea[data-k]').forEach((t) => { t.value = st[t.dataset.k] || ''; });
         preview();
+      }
+
+      /* ---------- relatório redigido pela IA a partir de todo o prontuário ---------- */
+      function generateIA() {
+        const nEv = evolutions().length; const nAn = st.incl.anamnese ? data.anamneses.length : 0;
+        App.modal({
+          title: 'Gerar relatório com IA', icon: 'sparkle',
+          body: `<p style="margin:0 0 12px">A IA vai analisar <b>${nEv} ${nEv === 1 ? 'evolução' : 'evoluções'}</b>${nAn ? `, <b>${nAn === 1 ? 'a anamnese' : `${nAn} anamneses`}</b>` : ''} e os dados do acompanhamento ${st.from || st.to ? `no período de ${periodTxt()}` : 'de todo o período'} e redigir as seis seções no modelo da clínica, em texto corrido e sem listar as datas das sessões.</p>
+            ${App.areaField('Orientações para este relatório (opcional)', 'orientacoes', st._iaOri || '', { rows: 3, ph: 'Ex.: enfatizar a evolução da ansiedade e a adesão ao tratamento; relatório para o médico psiquiatra.' })}
+            <div class="ia-note" style="margin-top:12px">${icon('lock', 'sm')} <div>Nome, CPF e contatos do(a) paciente não são enviados. ${st.privados ? 'Seus registros <b>privados</b> serão incluídos na análise, como você marcou.' : 'Registros privados não entram na análise.'} Os textos que já estão nas seções serão substituídos.</div></div>`,
+          foot: '<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ia-go"></button>',
+          onMount(m, close) {
+            const go = m.querySelector('#ia-go'); go.innerHTML = `${icon('sparkle')} Gerar rascunho`;
+            go.onclick = async () => {
+              st._iaOri = m.querySelector('[name=orientacoes]').value.trim();
+              go.disabled = true; go.innerHTML = '<span class="spinner"></span> Analisando o prontuário…';
+              try {
+                const r = await App.post(`/ia/relatorio/${pid}`, { de: st.from, ate: st.to, privados: st.privados, destino: st.destino, fontes: st.fontes, anamnese: st.incl.anamnese, orientacoes: st._iaOri });
+                const x = r.sections;
+                for (const k of ['finalidade', 'historico', 'observacoes', 'consideracoes', 'conclusao', 'recomendacoes']) st[k] = String(x[k] || '').trim();
+                st.hipoteses = (x.hipoteses || []).map((h) => String(h).trim()).filter(Boolean).join('\n') || st.hipoteses;
+                st._ia = `${r.analisados.registros} ${r.analisados.registros === 1 ? 'registro' : 'registros'}${r.analisados.anamneses ? ` e ${r.analisados.anamneses === 1 ? 'a anamnese' : `${r.analisados.anamneses} anamneses`}` : ''}`;
+                close(); drawSide(); preview();
+                App.toast('Rascunho do relatório gerado. Revise cada seção antes de emitir.');
+              } catch (ex) { App.handle(ex); go.disabled = false; go.innerHTML = `${icon('sparkle')} Tentar novamente`; }
+            };
+          },
+        });
       }
 
       /* ---------- modelo do documento ---------- */
@@ -295,7 +286,7 @@
         App.$('#cmp-doc').style.opacity = '.5';
         const q = new URLSearchParams({ modo: st.mode, ...(st.from ? { de: st.from } : {}), ...(st.to ? { ate: st.to } : {}), ...(st.privados ? { privados: '1' } : {}) });
         try {
-          [data, sig] = await Promise.all([App.get(`/prontuario/${pid}/compilado?${q}`), Doc().mySignature()]);
+          [data, sig] = await Promise.all([App.get(`/prontuario/${pid}/compilado?${q}`), Doc().mySignature(), App.iaStatus()]);
         } catch (ex) { App.$('#cmp-doc').innerHTML = App.empty('alert', ex.message); return; }
         // textos gerados: refeitos quando o período muda, a menos que já tenham sido editados à mão
         for (const k of Object.keys(DRAFTS)) {

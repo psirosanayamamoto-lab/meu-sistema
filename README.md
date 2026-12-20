@@ -12,7 +12,8 @@ Sistema web para gestão de consultório de psicologia, com capa de login person
 | **Pacientes** | Ficha completa com abas (visão geral, anamnese, atendimentos, relatórios, financeiro), nome social e assiduidade. |
 | **Relatórios e evoluções** 🔒 | Evoluções, anamnese, laudos, pareceres, declarações e registros pessoais, com modelos prontos. Opção **privado** (só a autora e a administração veem). Cada documento sai em papel timbrado, com o logotipo e a assinatura, em **PDF, Word (.docx) ou impressão**. |
 | **Gravação da sessão** 🔒 | Na evolução, grave o áudio da sessão direto no navegador (com pausa, cronômetro e "marcar momento" no texto). Exige confirmar o consentimento do(a) paciente; o áudio fica criptografado e cada escuta ou download vai para a auditoria. |
-| **Relatório do paciente** 🔒 | Reúne todos os registros do paciente no período: **relatório geral** (estrutura da Resolução CFP nº 06/2019 — identificação, demanda, procedimento, análise e conclusão — com as sessões compiladas em anexo) ou **somente evolução clínica** (sessão a sessão, com frequência e faltas). Textos sugeridos a partir da agenda, da anamnese e das evoluções, para revisar antes de emitir. |
+| **Relatório do paciente** 🔒 | Reúne todos os registros do paciente no período: **relatório psicológico** no modelo da clínica (finalidade, histórico, hipóteses diagnósticas, observações e considerações clínicas, conclusão e recomendações — em texto corrido, sem listar as datas das sessões) ou **somente evolução clínica** (sessão a sessão, com frequência e faltas). Sai em PDF, Word ou impressão, com papel timbrado e assinatura. |
+| **Assistente de IA** 🔒 | Opcional, ativado pela administração com a chave da API da Anthropic (Claude). **Organizar com IA**: transforma anotações soltas ou ditadas da sessão no modelo padrão de evolução (Demanda / Intervenções / Observações / Plano). **Gerar relatório com IA**: analisa evoluções, anamnese e dados do acompanhamento e redige as seis seções do relatório psicológico. Nome, CPF e contatos do(a) paciente são retirados antes do envio; o resultado é sempre um rascunho para revisão. **Ditado** (opcional): a fala vira texto no editor, pelo reconhecimento de voz do navegador. |
 | **Financeiro** | Receitas e despesas, baixa de pagamento, recebimentos em atraso e gráfico dos últimos 6 meses. |
 | **Equipe e acessos** | Libere o acesso de colaboradores e escolha, função por função, o que cada pessoa pode **ver**, **editar** ou não acessar. Há modelos prontos (Secretaria, Psicóloga parceira, Estagiária, Financeiro). |
 | **Auditoria** | Registro de quem abriu cada relatório sigiloso ou ficha clínica, além de logins e alterações. |
@@ -59,6 +60,7 @@ O servidor aplica as permissões: os dados que uma pessoa não pode ver nem cheg
 - Toda abertura de relatório ou ficha clínica fica registrada na auditoria.
 - Colaboradores criam a própria senha no primeiro acesso.
 - Gravações de áudio só podem ser feitas após confirmar o consentimento do(a) paciente; ficam cifradas no banco e seguem as mesmas regras de acesso da evolução a que pertencem.
+- O assistente de IA vem **desligado**. Só funciona depois que a administração cadastra a chave da API (guardada cifrada) e o ativa; antes de cada envio, nome, CPF, e-mails, telefones e campos de identificação da anamnese são retirados, e cada uso fica na auditoria. Registros privados só entram na análise do relatório quando a própria autora marca essa opção.
 - A assinatura de cada profissional (desenhada ou enviada como imagem) é guardada cifrada e só aparece nos documentos emitidos por ela. Para validade jurídica plena, assine o PDF também com certificado digital (ICP-Brasil ou gov.br).
 
 > ⚠️ A chave de criptografia fica em `data/.secret.key` (ou na variável `CLINIC_KEY`, 64 caracteres hexadecimais). Sem ela, os dados sigilosos **não podem ser lidos** — por isso ela vai junto, cifrada, na cópia protegida descrita abaixo.
@@ -129,6 +131,7 @@ server/          API (Express + SQLite nativo do Node)
   security.js    senhas, criptografia e limite de tentativas
   db.js          esquema do banco
   prontuario.js  gravações de áudio, assinatura e relatório compilado do paciente
+  ia.js          assistente de IA (evolução organizada e relatório redigido a partir do prontuário)
   anamnese.js    anamneses estruturadas
   backup.js      cópias de segurança, exportação e restauração
 public/          interface (HTML, CSS e JavaScript, sem build)

@@ -150,12 +150,13 @@
     backup_exportado: 'Baixou cópia de segurança', exportacao_completa: 'Exportou todos os dados', restauracao_agendada: 'Agendou restauração de cópia', restauracao_cancelada: 'Cancelou restauração', backup_configurado: 'Alterou cópias automáticas', backup_automatico_manual: 'Fez cópia automática',
     anamnese_visualizada: 'Abriu anamnese sigilosa', anamnese_criada: 'Iniciou anamnese', anamnese_concluida: 'Concluiu anamnese', anamnese_reaberta: 'Reabriu anamnese', anamnese_excluida: 'Excluiu anamnese',
     audio_gravado: 'Gravou áudio de sessão', audio_ouvido: 'Ouviu gravação de sessão', audio_baixado: 'Baixou gravação de sessão', audio_excluido: 'Excluiu gravação de sessão',
-    relatorio_compilado_gerado: 'Gerou relatório compilado do paciente', assinatura_cadastrada: 'Cadastrou assinatura', assinatura_removida: 'Removeu assinatura',
+    relatorio_compilado_gerado: 'Gerou relatório compilado do paciente', ia_relatorio_gerado: 'Gerou rascunho de relatório com IA', ia_evolucao_organizada: 'Organizou evolução com IA',
+    ia_ativada: 'Ativou o assistente de IA', ia_desativada: 'Desativou o assistente de IA', ia_chave_alterada: 'Alterou a chave da IA', assinatura_cadastrada: 'Cadastrou assinatura', assinatura_removida: 'Removeu assinatura',
     relatorio_visualizado: 'Abriu relatório sigiloso', relatorio_criado: 'Criou relatório', relatorio_alterado: 'Editou relatório', relatorio_excluido: 'Excluiu relatório',
     lancamento_criado: 'Criou lançamento', lancamento_alterado: 'Alterou lançamento', lancamento_excluido: 'Excluiu lançamento',
     configuracoes_alteradas: 'Alterou configurações', logotipo_cadastrado: 'Cadastrou logotipo', logotipo_removido: 'Removeu logotipo',
   };
-  const SENSITIVE = ['audio_ouvido', 'audio_baixado', 'audio_excluido', 'relatorio_compilado_gerado', 'exportacao_completa', 'restauracao_agendada', 'backup_exportado', 'anamnese_visualizada', 'anamnese_excluida', 'relatorio_visualizado', 'ficha_clinica_visualizada', 'login_falhou', 'relatorio_excluido', 'paciente_excluido'];
+  const SENSITIVE = ['ia_relatorio_gerado', 'ia_evolucao_organizada', 'audio_ouvido', 'audio_baixado', 'audio_excluido', 'relatorio_compilado_gerado', 'exportacao_completa', 'restauracao_agendada', 'backup_exportado', 'anamnese_visualizada', 'anamnese_excluida', 'relatorio_visualizado', 'ficha_clinica_visualizada', 'login_falhou', 'relatorio_excluido', 'paciente_excluido'];
 
   App.route('auditoria', {
     allowed: App.isAdmin,
@@ -185,6 +186,50 @@
 
   /* ---------- Identidade visual e ajustes ---------- */
   const readFile = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+
+  /* ---------- Assistente de IA (Claude) ---------- */
+  async function drawIA(box) {
+    let c;
+    try { c = await App.get('/ia/config'); } catch (ex) { box.innerHTML = App.empty('alert', ex.message); return; }
+    const keyTxt = c.has_key ? `Chave cadastrada (${esc(c.key_hint)})` : c.env_key ? 'Usando a chave definida no servidor (ANTHROPIC_API_KEY)' : 'Nenhuma chave cadastrada';
+    box.innerHTML = `
+      <h3 style="margin:0 0 6px;display:flex;gap:10px;align-items:center">${icon('sparkle')} Inteligência artificial nos registros clínicos</h3>
+      <p class="muted" style="margin:0 0 14px">Com o assistente ativado, a IA <b>Claude</b> (Anthropic) organiza as anotações soltas ou o ditado de cada sessão no modelo padrão de evolução e redige o relatório psicológico analisando tudo o que já está registrado no prontuário. O texto gerado é sempre um <b>rascunho</b>: nada é salvo ou emitido sem a sua revisão.</p>
+      <div class="ia-note">${icon('lock', 'sm')} <div><b>Sigilo e LGPD.</b> Ao usar o assistente, o conteúdo clínico necessário é enviado de forma criptografada à API da Anthropic para processamento. Antes do envio o sistema retira nome, CPF, e-mails e telefones do(a) paciente. Pelos termos comerciais da Anthropic, os dados enviados pela API não são usados para treinar modelos. Recomenda-se informar no contrato terapêutico/termo de consentimento que ferramentas de apoio à escrita podem ser utilizadas, sob responsabilidade técnica da psicóloga (Código de Ética, art. 1º e 9º).</div></div>
+      <div class="grid cols-2" style="gap:18px;margin-top:16px">
+        <div style="display:grid;gap:12px;align-content:start">
+          <label class="check"><input type="checkbox" id="ia-on" ${c.enabled ? 'checked' : ''}> <span><b>Ativar o assistente de IA</b> para as profissionais com acesso aos relatórios</span></label>
+          <label class="check"><input type="checkbox" id="ia-dit" ${c.ditado ? 'checked' : ''}> <span>Permitir o <b>ditado</b> (a fala vira texto no editor de registros, pelo reconhecimento de voz do navegador)</span></label>
+          <p class="faint" style="font-size:12px;margin:-4px 0 0 28px">O ditado usa o reconhecimento de voz do próprio navegador (no Chrome, processado pelos servidores do Google). Use para ditar as suas anotações após a sessão; evite transcrever a fala do(a) paciente sem consentimento expresso.</p>
+          <div class="faint" style="font-size:12px">Modelo utilizado: ${esc(c.model)}</div>
+        </div>
+        <div style="display:grid;gap:10px;align-content:start">
+          <div class="field"><label>Chave da API da Anthropic <span class="faint" style="font-weight:400">— ${keyTxt}</span></label>
+            <input class="input" type="password" id="ia-key" autocomplete="off" placeholder="${c.has_key ? 'Digite uma nova chave para substituir' : 'sk-ant-…'}"></div>
+          <p class="faint" style="font-size:12px;margin:0">Crie a chave em console.anthropic.com › API Keys. Ela fica guardada criptografada e nunca é exibida de novo.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary sm" id="ia-save">${icon('check', 'sm')} Salvar</button>
+            <button class="btn sm" id="ia-test" ${c.has_key || c.env_key ? '' : 'disabled'}>${icon('activity', 'sm')} Testar conexão</button>
+            ${c.has_key ? `<button class="btn sm ghost danger" id="ia-rm">${icon('trash', 'sm')} Remover chave</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+    const save = async (body, btn, msg) => {
+      try { await App.busy(btn, () => App.put('/ia/config', body)); App.state.ia = null; App.toast(msg); drawIA(box); } catch (ex) { App.handle(ex); }
+    };
+    App.$('#ia-save').onclick = (e) => {
+      const key = App.$('#ia-key').value.trim();
+      save({ ...(key ? { api_key: key } : {}), enabled: App.$('#ia-on').checked, ditado: App.$('#ia-dit').checked }, e.currentTarget, 'Configuração da IA salva.');
+    };
+    App.$('#ia-test').onclick = async (e) => {
+      try { await App.busy(e.currentTarget, () => App.post('/ia/testar', {})); App.toast('Conexão com a IA funcionando.'); } catch (ex) { App.handle(ex); }
+    };
+    const rm = App.$('#ia-rm');
+    if (rm) rm.onclick = async (e) => {
+      if (!await App.confirm('Remover chave', 'O assistente de IA deixará de funcionar até que uma nova chave seja cadastrada.', { okText: 'Remover', danger: true })) return;
+      save({ remove_key: true, enabled: false }, e.currentTarget, 'Chave removida.');
+    };
+  }
 
   App.route('configuracoes', {
     allowed: App.isAdmin,
@@ -229,7 +274,8 @@
             ${App.field('CNPJ / CPF', 'document', s.document)}
             <div><button class="btn primary" type="submit">${icon('check')} Salvar ajustes</button></div>
           </div>
-        </form>`;
+        </form>
+        <div class="card card-pad ia-cfg" id="ia-cfg" style="margin-top:20px"><span class="spinner" style="display:inline-block;color:var(--accent)"></span></div>`;
 
       let target = null;
       const fileIn = App.$('#kit-file');
@@ -250,6 +296,7 @@
           App.toast('Logotipo cadastrado.'); App.updateFavicon(); App.renderShell(); App.dispatch();
         } catch (ex) { App.handle(ex); }
       };
+      drawIA(App.$('#ia-cfg'));
       const f = App.$('#cfg-form');
       f.onsubmit = async (e) => {
         e.preventDefault();

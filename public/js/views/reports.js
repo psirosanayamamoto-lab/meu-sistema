@@ -110,20 +110,21 @@
       ${App.field('Título *', 'title', r.title, { cls: 'span-2', attrs: 'required', ph: 'Ex.: Sessão 12 — elaboração do luto' })}
       ${App.field('Data da sessão / documento', 'session_date', r.session_date || App.isoDate(new Date()), { type: 'date' })}
       <div class="span-3" id="rp-rec"></div>
-      <div class="field span-3"><label style="display:flex;justify-content:space-between;align-items:center">Conteúdo
-        <button type="button" class="btn sm ghost" id="rp-tpl">${icon('layers', 'sm')} Inserir modelo</button></label>
+      <div class="field span-3"><label class="rp-ctl">Conteúdo
+        <span class="rp-tools"><span class="ia-tools" id="rp-ia"></span><button type="button" class="btn sm ghost" id="rp-tpl">${icon('layers', 'sm')} Inserir modelo</button></span></label>
+        <div class="ia-hint faint" id="rp-ia-hint" hidden>${icon('sparkle', 'sm')} Escreva ou dite livremente — tópicos soltos, fora de ordem — e clique em <b>Organizar com IA</b> para montar a evolução no modelo padrão.</div>
         <textarea class="textarea editor" name="content" placeholder="Escreva aqui o registro…">${esc(r.content ?? TEMPLATES[r.type || 'evolucao'])}</textarea></div>
       ${editing && r.audios && r.audios.length ? `<div class="span-3 rp-saved"><div class="faint" style="font-size:12.5px;margin-bottom:6px">${icon('mic', 'sm')} Gravações já salvas neste registro</div>${App.audioListHTML(r.audios, true)}</div>` : ''}
       <label class="check span-3" style="padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--gold) 40%,var(--border))">
         <input type="checkbox" name="private" ${r.private ? 'checked' : ''}> ${icon('lock', 'sm')} <span><b>Privado</b> — somente eu e a administração poderemos ver este registro (indicado para relatos pessoais e anotações de processo).</span></label>
     </form>`;
-    let ctl = null;
+    let ctl = null; let iaStop = null;
     App.modal({
       title: editing ? 'Editar registro' : 'Novo registro clínico', icon: 'file', size: 'xwide', body,
       foot: `${editing ? `<button class="btn danger left" id="rp-del">${icon('trash')} Excluir</button>` : `<span class="left faint" style="font-size:12.5px;display:flex;gap:6px;align-items:center">${icon('lock', 'sm')} Salvo com criptografia</span>`}
         <button class="btn" data-close>Cancelar</button><button class="btn primary" id="rp-save">${icon('check')} Salvar</button>`,
       beforeClose: async () => !(ctl && (ctl.busy() || ctl.pending().length)) || App.confirm('Gravação não salva', 'Há uma gravação de áudio que ainda não foi salva. Deseja sair e descartá-la?', { okText: 'Sair sem salvar', danger: true }),
-      onClose: () => ctl && ctl.destroy(),
+      onClose: () => { if (ctl) ctl.destroy(); if (iaStop) iaStop(); },
       onMount(m, close) {
         const f = m.querySelector('#rp-form');
         const ta = f.querySelector('textarea');
@@ -145,7 +146,16 @@
           recHost.firstElementChild.onclick = mountRec;
         };
         showRecToggle();
-        typeSel.onchange = () => { if (pristine || !ta.value.trim()) { ta.value = TEMPLATES[typeSel.value] || ''; pristine = true; } showRecToggle(); };
+        let iaCtl = null;
+        const patSel = f.querySelector('[name=patient_id]');
+        App.mountIATools(m.querySelector('#rp-ia'), { ta, getType: () => typeSel.value, getPatient: () => patSel && patSel.value, onChange: () => { pristine = false; } })
+          .then((c) => { iaCtl = c; const h = m.querySelector('#rp-ia-hint'); if (h && App.state.ia && App.state.ia.enabled) h.hidden = typeSel.value !== 'evolucao'; });
+        iaStop = () => iaCtl && iaCtl.stop && iaCtl.stop();
+        typeSel.onchange = () => {
+          if (pristine || !ta.value.trim()) { ta.value = TEMPLATES[typeSel.value] || ''; pristine = true; }
+          showRecToggle(); if (iaCtl) iaCtl.refresh();
+          const h = m.querySelector('#rp-ia-hint'); if (h && App.state.ia && App.state.ia.enabled) h.hidden = typeSel.value !== 'evolucao';
+        };
         m.querySelector('#rp-tpl').onclick = () => { ta.value = `${ta.value}${ta.value ? '\n\n' : ''}${TEMPLATES[typeSel.value] || ''}`; ta.focus(); };
         const saved = m.querySelector('.rp-saved'); if (saved) App.bindAudioList(saved, (aid) => { const it = saved.querySelector(`[data-audio="${aid}"]`); if (it) it.remove(); r.audios = r.audios.filter((a) => a.id !== aid); });
         let createdId = editing ? r.id : null;

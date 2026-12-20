@@ -99,11 +99,11 @@ module.exports = function prontuario(app, { express, all, get, run, S, P, audit,
 
   /* ---------- relatório compilado do paciente ---------- */
   const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
-  app.get('/api/prontuario/:patientId/compilado', auth, need('relatorios'), (req, res) => {
-    const p = loadPatient(req, req.params.patientId);
-    const mode = req.query.modo === 'evolucao' ? 'evolucao' : 'geral';
-    const from = isoDay(req.query.de); const to = isoDay(req.query.ate);
-    const withPrivate = req.query.privados === '1';
+  /** Reúne tudo o que está registrado do paciente no período (respeitando permissões e sigilo de quem pede). */
+  function compileData(req, patientId, { mode, from, to, withPrivate }) {
+    const p = loadPatient(req, patientId);
+    mode = mode === 'evolucao' ? 'evolucao' : 'geral';
+    from = isoDay(from); to = isoDay(to);
     const clin = P.can(req.user, 'pacientes.clinico', 'view');
     const docs = P.can(req.user, 'pacientes.documentos', 'view');
 
@@ -140,8 +140,7 @@ module.exports = function prontuario(app, { express, all, get, run, S, P, audit,
     }
 
     const me = get('SELECT name, title, register_number, signature_enc FROM users WHERE id = ?', req.user.id);
-    audit(req, 'relatorio_compilado_gerado', 'patient', p.id, `${p.name} · ${mode === 'geral' ? 'relatório geral' : 'evolução clínica'}`);
-    res.json({
+    return {
       mode, from, to, generated_at: new Date().toISOString(),
       patient: {
         id: p.id, name: p.name, social_name: p.social_name, birth_date: p.birth_date, gender: p.gender, modality: p.modality, status: p.status,
@@ -151,6 +150,14 @@ module.exports = function prontuario(app, { express, all, get, run, S, P, audit,
       },
       professional: { name: me.name, title: me.title, register_number: me.register_number, signature: me.signature_enc ? safeDecrypt(me.signature_enc) : null },
       appointments, reports, anamneses, clinical_access: clin,
-    });
+    };
+  }
+
+  app.get('/api/prontuario/:patientId/compilado', auth, need('relatorios'), (req, res) => {
+    const data = compileData(req, req.params.patientId, { mode: req.query.modo, from: req.query.de, to: req.query.ate, withPrivate: req.query.privados === '1' });
+    audit(req, 'relatorio_compilado_gerado', 'patient', data.patient.id, `${data.patient.name} · ${data.mode === 'geral' ? 'relatório geral' : 'evolução clínica'}`);
+    res.json(data);
   });
+
+  return { compileData };
 };
