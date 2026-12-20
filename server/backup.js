@@ -92,7 +92,9 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
   const SKIP_TABLES = ['sessions'];
   const SKIP_COL = /password|_hash$|token/i;
   function plainRows(t) {
-    return all(`SELECT * FROM ${t}`).map((r) => {
+    // gravações de áudio: o conteúdo vai como arquivo separado (pasta do prontuário), não dentro da planilha
+    const cols = t === 'report_audios' ? 'id, report_id, patient_id, author_id, mime, duration_sec, size, consent, label, created_at' : '*';
+    return all(`SELECT ${cols} FROM ${t}`).map((r) => {
       const o = {};
       for (const [k, v] of Object.entries(r)) {
         if (SKIP_COL.test(k)) continue;
@@ -159,12 +161,19 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
     const CLIN = ['chief_complaint', 'diagnosis', 'medications', 'history'];
     if (!includeClinical) {
       data.patients.forEach((p) => CLIN.forEach((c) => delete p[c]));
-      delete data.reports; delete data.anamneses;
+      delete data.reports; delete data.anamneses; delete data.report_audios;
     }
     const byId = (t) => Object.fromEntries((data[t] || []).map((r) => [r.id, r]));
     const P = byId('patients'); const U = byId('users'); const R = byId('rooms'); const SV = byId('services'); const T = byId('room_tenants');
     const pn = (id) => (P[id] ? P[id].name : ''); const un = (id) => (U[id] ? U[id].name : '');
 
+    // nome do arquivo de cada gravação de áudio (o id no nome garante que não se repete)
+    const RP = byId('reports');
+    for (const a of data.report_audios || []) {
+      const ext = /ogg/.test(a.mime) ? 'ogg' : /mp4|aac|m4a/.test(a.mime) ? 'm4a' : /mpeg|mp3/.test(a.mime) ? 'mp3' : /wav/.test(a.mime) ? 'wav' : 'webm';
+      const rep = RP[a.report_id] || {};
+      a.arquivo = `prontuarios/${String(a.patient_id).padStart(4, '0')} - ${safeName(pn(a.patient_id))}/audios/${(rep.session_date || a.created_at || '').slice(0, 10)} - ${safeName(rep.title || 'sessao')} - audio ${a.id}.${ext}`;
+    }
     // JSON completo (todas as tabelas, campos sigilosos já legíveis)
     files.push({ name: 'dados-completos.json', data: JSON.stringify({ app: 'clinica-psi', version: VERSION, generated_at: new Date().toISOString(), clinical_included: includeClinical, tables: data }, null, 2) });
     // tabelas brutas (uma planilha por tabela, nomes de colunas originais)
@@ -212,6 +221,11 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
           r.private ? 'Registro privado do(a) autor(a)' : '', `Criado em ${fmtDate(r.created_at)} · atualizado em ${fmtDate(r.updated_at)}`, '', String(r.content || '')].filter((x) => x !== '').join('\n');
         files.push({ name: uniq(`${folder(r.patient_id)}/relatorios/${(r.session_date || r.created_at || '').slice(0, 10)} - ${safeName(r.title)}.txt`), data: txt });
       }
+      for (const a of data.report_audios || []) {
+        let audio;
+        try { audio = S.decryptBuf(get('SELECT data_enc FROM report_audios WHERE id = ?', a.id).data_enc); } catch { continue; }
+        files.push({ name: a.arquivo, data: audio });
+      }
       for (const p of data.patients) {
         const clin = CLIN.filter((c) => p[c]);
         if (clin.length) files.push({ name: uniq(`${folder(p.id)}/resumo-clinico.txt`), data: `${p.name}\n\nQueixa principal:\n${p.chief_complaint || ''}\n\nHipótese diagnóstica:\n${p.diagnosis || ''}\n\nMedicações:\n${p.medications || ''}\n\nHistórico:\n${p.history || ''}\n` });
@@ -245,7 +259,7 @@ CONTEÚDO
   planilhas/          Planilhas prontas (abrem no Excel, LibreOffice e Google Planilhas):
                       clientes, atendimentos, financeiro, equipe, grupos, serviços, salas,
                       sublocatários, reservas de salas, solicitações de agendamento${clinical ? ', anamneses, relatórios' : ''} e logs.
-  prontuarios/        ${clinical ? 'Uma pasta por paciente com as anamneses, os relatórios/evoluções e o resumo clínico em texto.' : '(não incluído nesta exportação)'}
+  prontuarios/        ${clinical ? 'Uma pasta por paciente com as anamneses, os relatórios/evoluções e o resumo clínico em texto, e as gravações de áudio das sessões (pasta audios).' : '(não incluído nesta exportação)'}
   tabelas/            Uma planilha por tabela do banco, com os nomes de colunas originais (para importação técnica).
   dados-completos.json Todos os dados em JSON, já legíveis — o formato mais fácil para outro sistema importar.
   marca/              Logotipos da clínica.

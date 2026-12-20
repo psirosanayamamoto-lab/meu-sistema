@@ -69,6 +69,7 @@
         <div class="actions">
           ${App.can('agenda', 'edit') ? `<button class="btn" id="pf-appt">${icon('calendar')} Agendar</button>` : ''}
           ${App.can('relatorios', 'edit') ? `<button class="btn" id="pf-rep">${icon('file')} Nova evolução</button>` : ''}
+          ${App.can('relatorios') ? `<button class="btn" id="pf-comp">${icon('book')} Emitir relatório</button>` : ''}
           ${App.can('pacientes', 'edit') ? `<button class="btn primary" id="pf-edit">${icon('edit')} Editar cadastro</button>` : ''}
         </div>
       </div>
@@ -80,6 +81,7 @@
     b('#pf-edit', () => App.openPatientForm(p, reload));
     b('#pf-appt', () => App.openAppointment({ patient_id: p.id, start: null }, reload));
     b('#pf-rep', () => App.openReportEditor({ patient_id: p.id, type: 'evolucao' }));
+    b('#pf-comp', () => App.openPatientReportPicker(p));
     App.$('#pf-tabs').onclick = (e) => { const t = e.target.closest('.tab'); if (!t) return; tab = t.dataset.t; sessionStorage.setItem('pt-tab', tab); App.$$('#pf-tabs .tab').forEach((x) => x.classList.toggle('on', x === t)); show(); };
 
     async function show() {
@@ -139,7 +141,12 @@
         App.$('#pf-body .timeline').onclick = (e) => { const it = e.target.closest('[data-id]'); if (it) App.openAppointment(list.find((a) => a.id === Number(it.dataset.id)), show); };
       } else if (tab === 'relatorios') {
         const list = await App.get(`/reports?patient_id=${p.id}`);
+        const evs = list.filter((r) => r.type === 'evolucao').length;
         body.innerHTML = `<div class="sensitive-banner">${icon('lock')}<span>Conteúdo sigiloso. Relatórios marcados como privados são visíveis apenas ao(à) autor(a) e à administração.</span></div>
+          <div class="card card-pad comp-cta">
+            <div class="grow"><b>${icon('book', 'sm')} Prontuário integrado</b><div class="faint">${evs} ${evs === 1 ? 'evolução registrada' : 'evoluções registradas'} · emita um documento que reúne todas as sessões do período.</div></div>
+            <a class="btn" href="#/relatorio-paciente/${p.id}?modo=evolucao">${icon('activity', 'sm')} Evolução clínica</a>
+            <a class="btn primary" href="#/relatorio-paciente/${p.id}?modo=geral">${icon('book', 'sm')} Relatório geral</a></div>
           <div class="card">${App.reportList(list, false)}</div>`;
         App.bindReportList(App.$('#pf-body'));
       } else if (tab === 'financeiro') {

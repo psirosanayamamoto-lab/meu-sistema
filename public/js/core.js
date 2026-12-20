@@ -127,6 +127,14 @@ const ICONS = {
   clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
   door: '<path d="M5.5 21V4.8c0-.6.4-1.1 1-1.2l9-1.5c.8-.1 1.5.5 1.5 1.3V21M3 21h18M13.5 12.5v.01"/><path d="M17 5h1.5c.8 0 1.5.7 1.5 1.5V21"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+  play: '<path d="M7 4.5v15l12.5-7.5z"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  pen: '<path d="M3 21c3-1 5.5-3 8-6l6.5-9.5a2.1 2.1 0 0 0-3-3L5 9c-3 2.5-4.5 5-5 8"/><path d="M14 21h7"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7.5h8M8 11h6"/>',
+  word: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8 12l1.3 5 1.7-4 1.7 4 1.3-5"/>',
+  pdf: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 17v-4.5h1.3a1.2 1.2 0 0 1 0 2.4H8.5M13 12.5V17h1a2.2 2.2 0 0 0 0-4.5z"/>',
   command: '<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/>',
 };
 App.icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -169,17 +177,19 @@ App.toast = (msg, type = 'ok') => {
 App.handle = (e) => App.toast(e.message || String(e), 'err');
 
 /* ---------- Modal ---------- */
-App.modal = ({ title, body, foot = '', size = '', onMount, icon }) => {
+App.modal = ({ title, body, foot = '', size = '', onMount, icon, beforeClose, onClose }) => {
   const ov = document.createElement('div');
   ov.className = 'overlay';
   ov.innerHTML = `<div class="modal ${size}" role="dialog" aria-modal="true">
     <div class="modal-head">${icon ? `<div class="k-ico" style="width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)">${App.icon(icon)}</div>` : ''}<h3>${esc(title)}</h3>
     <button class="btn ghost icon-only" data-close title="Fechar">${App.icon('x')}</button></div>
     <div class="modal-body">${body}</div>${foot ? `<div class="modal-foot">${foot}</div>` : ''}</div>`;
-  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = (e) => { if (e.key === 'Escape' && App.$('#modal-root').lastElementChild === ov) close(); };
-  ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
-  ov.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
+  const close = () => { if (!ov.isConnected) return; ov.remove(); document.removeEventListener('keydown', onKey); if (onClose) onClose(); };
+  // beforeClose: permite perguntar antes de fechar (ex.: gravação ainda não salva)
+  const tryClose = async () => { if (beforeClose && !(await beforeClose())) return; close(); };
+  const onKey = (e) => { if (e.key === 'Escape' && App.$('#modal-root').lastElementChild === ov) tryClose(); };
+  ov.addEventListener('mousedown', (e) => { if (e.target === ov) tryClose(); });
+  ov.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) tryClose(); });
   document.addEventListener('keydown', onKey);
   App.$('#modal-root').appendChild(ov);
   const m = ov.querySelector('.modal');
@@ -231,7 +241,7 @@ App.route = (name, def) => { App.routes[name] = def; };
 App.go = (hash) => { if (location.hash === hash) App.dispatch(); else location.hash = hash; };
 App.dispatch = async () => {
   if (!App.state.user) return;
-  const [name, ...params] = (location.hash.replace(/^#\/?/, '') || 'painel').split('/');
+  const [name, ...params] = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'painel').split('/');
   const def = App.routes[name];
   const content = App.$('#content');
   if (!content) return;

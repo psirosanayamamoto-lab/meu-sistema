@@ -61,6 +61,21 @@ function decrypt(payload, key = KEY) {
   return Buffer.concat([decipher.update(Buffer.from(ctB64, 'base64')), decipher.final()]).toString('utf8');
 }
 
+/* Arquivos binários (gravações de áudio): [1 byte versão][iv 12][tag 16][conteúdo cifrado] */
+function encryptBuf(buf) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', KEY, iv);
+  const ct = Buffer.concat([cipher.update(buf), cipher.final()]);
+  return Buffer.concat([Buffer.from([1]), iv, cipher.getAuthTag(), ct]);
+}
+function decryptBuf(buf, key = KEY) {
+  buf = Buffer.from(buf);
+  if (buf[0] !== 1) throw new Error('Formato de arquivo cifrado desconhecido.');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, buf.subarray(1, 13));
+  decipher.setAuthTag(buf.subarray(13, 29));
+  return Buffer.concat([decipher.update(buf.subarray(29)), decipher.final()]);
+}
+
 /* ---------- Tokens de sessão ---------- */
 const newToken = () => crypto.randomBytes(32).toString('base64url');
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -84,7 +99,7 @@ const loginSucceeded = (key) => attempts.delete(key);
 
 module.exports = {
   hashPassword, verifyPassword, validatePasswordStrength,
-  encrypt, decrypt, newToken, sha256,
+  encrypt, decrypt, encryptBuf, decryptBuf, newToken, sha256,
   keyHex: () => KEY.toString('hex'), keyFromEnv: () => !!process.env.CLINIC_KEY,
   loginBlocked, loginFailed, loginSucceeded,
 };

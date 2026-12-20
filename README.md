@@ -10,7 +10,9 @@ Sistema web para gestão de consultório de psicologia, com capa de login person
 | **Painel** | Agenda do dia, indicadores, aniversariantes e últimos registros, com atalhos rápidos. |
 | **Agenda** | Visões de dia, semana e lista; cores por profissional; sessões recorrentes; aviso de conflito de horário; presencial ou online. |
 | **Pacientes** | Ficha completa com abas (visão geral, anamnese, atendimentos, relatórios, financeiro), nome social e assiduidade. |
-| **Relatórios e evoluções** 🔒 | Evoluções, anamnese, laudos, pareceres, declarações e registros pessoais, com modelos prontos. Opção **privado** (só a autora e a administração veem). Impressão e PDF em papel timbrado. |
+| **Relatórios e evoluções** 🔒 | Evoluções, anamnese, laudos, pareceres, declarações e registros pessoais, com modelos prontos. Opção **privado** (só a autora e a administração veem). Cada documento sai em papel timbrado, com o logotipo e a assinatura, em **PDF, Word (.docx) ou impressão**. |
+| **Gravação da sessão** 🔒 | Na evolução, grave o áudio da sessão direto no navegador (com pausa, cronômetro e "marcar momento" no texto). Exige confirmar o consentimento do(a) paciente; o áudio fica criptografado e cada escuta ou download vai para a auditoria. |
+| **Relatório do paciente** 🔒 | Reúne todos os registros do paciente no período: **relatório geral** (estrutura da Resolução CFP nº 06/2019 — identificação, demanda, procedimento, análise e conclusão — com as sessões compiladas em anexo) ou **somente evolução clínica** (sessão a sessão, com frequência e faltas). Textos sugeridos a partir da agenda, da anamnese e das evoluções, para revisar antes de emitir. |
 | **Financeiro** | Receitas e despesas, baixa de pagamento, recebimentos em atraso e gráfico dos últimos 6 meses. |
 | **Equipe e acessos** | Libere o acesso de colaboradores e escolha, função por função, o que cada pessoa pode **ver**, **editar** ou não acessar. Há modelos prontos (Secretaria, Psicóloga parceira, Estagiária, Financeiro). |
 | **Auditoria** | Registro de quem abriu cada relatório sigiloso ou ficha clínica, além de logins e alterações. |
@@ -56,6 +58,8 @@ O servidor aplica as permissões: os dados que uma pessoa não pode ver nem cheg
 - Sessões ficam em cookie protegido e expiram em 8 horas (ou 7 dias, se a pessoa marcar "manter conectado").
 - Toda abertura de relatório ou ficha clínica fica registrada na auditoria.
 - Colaboradores criam a própria senha no primeiro acesso.
+- Gravações de áudio só podem ser feitas após confirmar o consentimento do(a) paciente; ficam cifradas no banco e seguem as mesmas regras de acesso da evolução a que pertencem.
+- A assinatura de cada profissional (desenhada ou enviada como imagem) é guardada cifrada e só aparece nos documentos emitidos por ela. Para validade jurídica plena, assine o PDF também com certificado digital (ICP-Brasil ou gov.br).
 
 > ⚠️ A chave de criptografia fica em `data/.secret.key` (ou na variável `CLINIC_KEY`, 64 caracteres hexadecimais). Sem ela, os dados sigilosos **não podem ser lidos** — por isso ela vai junto, cifrada, na cópia protegida descrita abaixo.
 
@@ -124,6 +128,9 @@ server/          API (Express + SQLite nativo do Node)
   permissions.js catálogo de permissões e modelos prontos
   security.js    senhas, criptografia e limite de tentativas
   db.js          esquema do banco
+  prontuario.js  gravações de áudio, assinatura e relatório compilado do paciente
+  anamnese.js    anamneses estruturadas
+  backup.js      cópias de segurança, exportação e restauração
 public/          interface (HTML, CSS e JavaScript, sem build)
 scripts/         dados de demonstração
 ```

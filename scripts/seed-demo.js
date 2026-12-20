@@ -71,7 +71,30 @@ tx(() => {
     run(`INSERT INTO transactions (kind,description,category,amount_cents,due_date,paid_at,status,method,created_by) VALUES (?,?,?,?,?,?,?,?,?)`, 'despesa', 'Aluguel da sala', 'Aluguel', 280000, iso(d), iso(d), 'pago', 'transferencia', admin);
     if (m > 0) run(`INSERT INTO transactions (kind,description,category,amount_cents,due_date,paid_at,status,method,created_by) VALUES (?,?,?,?,?,?,?,?,?)`, 'receita', 'Sessões do mês', 'Sessões', 600000 + m * 37000, iso(d), iso(d), 'pago', 'pix', admin);
   }
-  ids.slice(0, 5).forEach((pid, i) => {
+  // Histórico de evoluções (fictício) de Ana Beatriz, para demonstrar o relatório compilado
+  const EVOS = [
+    ['Acolhimento e contrato terapêutico', 'Primeira sessão; relata ansiedade intensa ligada ao trabalho e insônia inicial há cerca de 6 meses.', 'Acolhimento, escuta qualificada, apresentação do contrato terapêutico e do sigilo.', 'Discurso organizado, afeto ansioso, boa disponibilidade para o processo.', 'Iniciar anamnese na próxima sessão; registro de horários de sono.'],
+    ['Anamnese e história da queixa', 'Retoma a história da queixa: aumento de responsabilidades após promoção; cobrança interna elevada.', 'Entrevista semiestruturada (anamnese adulto); psicoeducação sobre ansiedade.', 'Identifica padrão perfeccionista desde a adolescência.', 'Concluir anamnese; observar pensamentos antes de dormir.'],
+    ['Pensamentos automáticos e sono', 'Traz o registro de sono: demora cerca de 1h para adormecer; ruminação sobre tarefas do dia seguinte.', 'Identificação de pensamentos automáticos; higiene do sono; respiração diafragmática.', 'Boa adesão às tarefas; reconhece catastrofização.', 'Registro de pensamentos (situação–pensamento–emoção).'],
+    ['Perfeccionismo e autocobrança', 'Relata conflito com a liderança e sensação de nunca fazer o suficiente.', 'Reestruturação cognitiva; exame de evidências; validação emocional.', 'Emoção intensa ao falar da figura paterna; associa exigência familiar à autocobrança atual.', 'Experimento comportamental: entregar uma tarefa "boa o suficiente".'],
+    ['Limites no trabalho', 'Conseguiu realizar o experimento; relata alívio e menos tempo revisando tarefas.', 'Treino de assertividade; ensaio comportamental para conversa com a liderança.', 'Maior flexibilidade cognitiva; humor mais estável.', 'Praticar comunicação assertiva em uma situação da semana.'],
+    ['Recaída pontual', 'Semana de prazos; voltou a dormir mal por três noites, mas usou a respiração e retomou a rotina.', 'Prevenção de recaída; reforço dos recursos já desenvolvidos; mindfulness breve.', 'Reconhece os sinais precoces de ansiedade e intervém mais cedo.', 'Manter registro de sono; diário de gratidão.'],
+    ['Relações familiares', 'Traz conversa com a mãe sobre expectativas familiares; sentiu-se ouvida pela primeira vez.', 'Escuta clínica; elaboração de sentimentos ambivalentes; técnica da cadeira vazia (adaptada).', 'Emociona-se; maior compreensão da origem da autocobrança.', 'Escrever carta (não enviada) ao pai.'],
+    ['Consolidação dos ganhos', 'Relata sono regular (adormece em até 20 min) e redução importante da ansiedade no trabalho.', 'Revisão do processo e dos objetivos iniciais; escala subjetiva de ansiedade (de 9 para 4).', 'Postura mais segura; planeja novos objetivos (lazer, atividade física).', 'Avaliar espaçamento das sessões para quinzenal.'],
+  ];
+  const ana = ids[0];
+  EVOS.forEach(([title, dem, int, obs, plan], k) => {
+    const d = addDays(monday, (k - EVOS.length - 3) * 7);
+    const past = d < new Date();
+    if (!past) return;
+    run(`INSERT INTO appointments (patient_id,professional_id,start,end,type,modality,status,created_by,service_id) VALUES (?,?,?,?,?,?,?,?,?)`,
+      ana, admin, at(d, 8), at(d, 8, 50), 'sessao', 'online', k === 5 ? 'remarcado' : 'realizado', admin, svc1);
+    if (k === 5) return; // sessão remarcada: sem evolução
+    run(`INSERT INTO reports (patient_id,author_id,type,title,content_enc,private,session_date) VALUES (?,?,?,?,?,?,?)`, ana, admin, 'evolucao', title,
+      S.encrypt(`Demanda trazida na sessão:\n${dem}\n\nIntervenções / técnicas utilizadas:\n${int}\n\nObservações clínicas:\n${obs}\n\nEncaminhamentos / plano para próxima sessão:\n${plan}\n\n(Registro fictício para demonstração.)`), 0, iso(d));
+  });
+  ids.slice(1, 5).forEach((pid, j) => {
+    const i = j + 1;
     run(`INSERT INTO reports (patient_id,author_id,type,title,content_enc,private,session_date) VALUES (?,?,?,?,?,?,?)`, pid, admin, 'evolucao', `Sessão ${8 + i} — evolução`,
       S.encrypt('Demanda trazida na sessão:\nConteúdo fictício para demonstração.\n\nIntervenções / técnicas utilizadas:\nReestruturação cognitiva.\n\nEncaminhamentos:\nManter frequência semanal.'), i === 1 ? 1 : 0, iso(addDays(new Date(), -i * 3)));
   });

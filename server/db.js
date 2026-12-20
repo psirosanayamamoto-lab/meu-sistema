@@ -315,6 +315,25 @@ CREATE TABLE IF NOT EXISTS anamneses (
 );
 CREATE INDEX IF NOT EXISTS idx_anam_patient ON anamneses(patient_id);
 `);
+// Gravações de áudio das sessões, ligadas à evolução (conteúdo cifrado com AES-256-GCM)
+db.exec(`
+CREATE TABLE IF NOT EXISTS report_audios (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  report_id INTEGER NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+  patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+  author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  mime TEXT NOT NULL DEFAULT 'audio/webm',
+  duration_sec INTEGER NOT NULL DEFAULT 0,
+  size INTEGER NOT NULL DEFAULT 0,
+  consent INTEGER NOT NULL DEFAULT 0,
+  label TEXT,
+  data_enc BLOB NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_audio_report ON report_audios(report_id);
+`);
+// Assinatura (imagem) de cada profissional, usada nos documentos emitidos
+addColumn('users', 'signature_enc', 'TEXT');
 // Salas da clínica criadas na primeira execução (podem ser renomeadas ou excluídas depois)
 if (!db.prepare("SELECT 1 FROM settings WHERE key = 'rooms_seeded'").get()) {
   if (!db.prepare('SELECT 1 FROM rooms LIMIT 1').get()) {

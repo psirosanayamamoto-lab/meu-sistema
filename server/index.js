@@ -20,8 +20,8 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()',
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   });
   next();
 });
@@ -59,6 +59,8 @@ function setSessionCookie(req, res, token, maxAgeSec) {
 app.use('/api', (req, res, next) => {
   // exceção: envio do arquivo de cópia de segurança, identificado por um cabeçalho próprio
   if (req.method === 'POST' && req.path === '/backup/restore' && req.is('application/octet-stream') && req.get('X-Restore-Request') === '1') return next();
+  // exceção: envio da gravação de áudio de uma sessão
+  if (req.method === 'POST' && /^\/reports\/\d+\/audios$/.test(req.path) && req.is('application/octet-stream') && req.get('X-Audio-Upload') === '1') return next();
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method) && !req.is('application/json')) {
     return res.status(415).json({ error: 'Envie os dados em JSON.' });
   }
@@ -491,7 +493,8 @@ app.get('/api/reports', auth, need('relatorios'), (req, res) => {
   if (req.query.patient_id) { where.push('r.patient_id = ?'); args.push(int(req.query.patient_id)); }
   if (req.query.type) { where.push('r.type = ?'); args.push(String(req.query.type)); }
   res.json(all(`SELECT r.id, r.patient_id, r.author_id, r.type, r.title, r.private, r.session_date, r.created_at, r.updated_at,
-      p.name AS patient_name, u.name AS author_name, u.color AS author_color
+      p.name AS patient_name, u.name AS author_name, u.color AS author_color,
+      (SELECT COUNT(*) FROM report_audios ra WHERE ra.report_id = r.id) AS audio_count
     FROM reports r JOIN patients p ON p.id = r.patient_id LEFT JOIN users u ON u.id = r.author_id
     WHERE ${where.join(' AND ')} ORDER BY COALESCE(r.session_date, r.created_at) DESC, r.id DESC LIMIT 500`, ...args));
 });
@@ -531,6 +534,7 @@ app.put('/api/reports/:id', auth, need('relatorios', 'edit'), (req, res) => {
 app.delete('/api/reports/:id', auth, need('relatorios', 'edit'), (req, res) => {
   const r = loadReport(req, req.params.id);
   if (req.user.role !== 'admin' && r.author_id !== req.user.id) fail(403, 'Apenas o(a) autor(a) pode excluir este relatório.');
+  run('DELETE FROM report_audios WHERE report_id = ?', r.id);
   run('DELETE FROM reports WHERE id = ?', r.id);
   audit(req, 'relatorio_excluido', 'report', r.id, r.title);
   res.json({ ok: true });
@@ -644,6 +648,7 @@ require('./extra')(app, { all, get, run, tx, S, P, audit, fail, str, int, cents,
 
 require('./backup')(app, { db, all, get, run, S, audit, fail, str, int, auth, adminOnly, DATA_DIR, BRAND_DIR });
 
+require('./prontuario')(app, { express, all, get, run, S, P, audit, fail, str, int, auth, need, loadPatient, loadReport, patientScope, reportVisibility, safeDecrypt, settingsObj });
 require('./anamnese')(app, { all, get, run, S, P, audit, fail, str, int, auth, need, loadPatient, patientScope, safeDecrypt });
 
 require('./sublet')(app, { all, get, run, tx, P, audit, fail, str, int, cents, auth, need, adminOnly, localIso });

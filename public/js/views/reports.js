@@ -18,7 +18,7 @@
   App.reportList = (list, showPatient = true) => (list.length ? `<div class="list">${list.map((r) => `
     <div class="list-item" data-rep="${r.id}">
       <div class="avatar sm" style="--c:${esc(r.author_color || 'var(--gold)')}">${esc(App.initials(r.author_name))}</div>
-      <div class="grow"><div class="t">${esc(r.title)} ${r.private ? `<span title="Privado" style="color:var(--gold)">${icon('lock', 'sm')}</span>` : ''}</div>
+      <div class="grow"><div class="t">${esc(r.title)} ${r.private ? `<span title="Privado" style="color:var(--gold)">${icon('lock', 'sm')}</span>` : ''}${r.audio_count ? ` <span title="Com gravação de áudio" style="color:var(--accent)">${icon('mic', 'sm')}</span>` : ''}</div>
         <div class="s">${esc(App.DICT.reportType[r.type] || r.type)}${showPatient ? ` · <b>${esc(r.patient_name)}</b>` : ''} · ${esc(r.author_name || '')}</div></div>
       <div class="faint hide-sm" style="font-size:12.5px;text-align:right">${App.fmtDate(r.session_date || r.created_at)}</div>
       ${icon('chevR', 'sm')}
@@ -53,33 +53,50 @@
     },
   });
 
+  const SIGNED = ['relatorio', 'laudo', 'parecer', 'declaracao', 'avaliacao', 'devolutiva', 'evolucao', 'anamnese'];
+  App.reportModel = (r, sig) => ({
+    title: App.DICT.reportType[r.type] || 'Documento',
+    subtitle: r.title,
+    blocks: [
+      { t: 'kv', rows: [['Paciente', r.patient_name], ['Data', r.session_date ? App.fmtDate(r.session_date) : App.fmtDate(r.created_at)],
+        ['Profissional', `${r.author_name || '—'}${r.author_register ? ` — ${r.author_register}` : ''}`]] },
+      { t: 'p', text: r.content },
+      ...(r.audios && r.audios.length ? [{ t: 'note', text: `Gravação em áudio da sessão arquivada no prontuário (${r.audios.map((a) => App.fmtDur(a.duration_sec)).join(' + ')}), com consentimento do(a) paciente.` }] : []),
+    ],
+    sign: SIGNED.includes(r.type) ? { name: r.author_name || '', title: r.author_title || 'Psicóloga', register: r.author_register, image: sig || null,
+      place: ['relatorio', 'laudo', 'parecer', 'declaracao', 'avaliacao'].includes(r.type) ? `${localStorage.getItem('doc-local') ? `${localStorage.getItem('doc-local')}, ` : ''}${App.Doc.longDate(r.session_date || r.created_at)}.` : '' } : null,
+    footer: 'Documento sigiloso do prontuário psicológico. Uso restrito à finalidade a que se destina (Resoluções CFP nº 01/2009 e nº 06/2019).',
+    filename: `${App.DICT.reportType[r.type] || 'Documento'} - ${r.patient_name} - ${String(r.session_date || r.created_at).slice(0, 10)}`,
+  });
+
   async function renderDoc(el, id) {
-    const r = await App.get(`/reports/${id}`);
-    const s = App.state.settings;
-    const canEdit = App.can('relatorios', 'edit') && (App.isAdmin() || r.author_id === App.state.user.id);
-    const docLogo = App.brand('document');
+    const [r, audios] = await Promise.all([App.get(`/reports/${id}`), App.get(`/reports/${id}/audios`)]);
+    r.audios = audios;
+    const mine = r.author_id === App.state.user.id;
+    const sig = mine ? await App.Doc.mySignature() : null;
+    const canEdit = App.can('relatorios', 'edit') && (App.isAdmin() || mine);
     el.innerHTML = `
       <a class="crumb" href="#/relatorios">${icon('chevL', 'sm')} Relatórios</a>
-      <div class="page-head"><div><h1 style="font-size:30px">${esc(r.title)}</h1><div class="sub">${esc(App.DICT.reportType[r.type] || r.type)} · ${esc(r.patient_name)}</div></div>
+      <div class="page-head"><div><h1 style="font-size:30px">${esc(r.title)}</h1><div class="sub">${esc(App.DICT.reportType[r.type] || r.type)} · <a href="#/pacientes/${r.patient_id}">${esc(r.patient_name)}</a>
+          ${r.private ? ` · <span style="color:var(--gold)">${icon('lock', 'sm')} Privado</span>` : ''}</div></div>
         <div class="actions">
-          <button class="btn" id="rd-print">${icon('print')} Imprimir / PDF</button>
           ${canEdit ? `<button class="btn primary" id="rd-edit">${icon('edit')} Editar</button>` : ''}
         </div></div>
-      <article class="report-doc">
-        <div class="rd-head">
-          ${docLogo ? `<img class="wide" src="${esc(docLogo)}" alt="">` : `<img src="img/logo.svg" alt=""><div><div class="serif" style="font-size:22px;font-weight:600">${esc(s.clinic_name)}</div><div class="faint brand-caps" style="color:var(--gold)">${esc(s.tagline)}</div></div>`}
-          <div style="margin-left:auto;text-align:right;font-size:12px" class="faint">${[s.phone, s.email, s.address].filter(Boolean).map(esc).join('<br>')}</div>
-        </div>
-        <h2>${esc(App.DICT.reportType[r.type] || '')}</h2>
-        <div class="rd-meta"><span><b>Paciente:</b> ${esc(r.patient_name)}</span>${r.session_date ? `<span><b>Data:</b> ${App.fmtDate(r.session_date)}</span>` : ''}
-          <span><b>Profissional:</b> ${esc(r.author_name || '—')}${r.author_register ? ` — ${esc(r.author_register)}` : ''}</span>
-          ${r.private ? `<span class="no-print" style="color:var(--gold)">${icon('lock', 'sm')} Privado</span>` : ''}</div>
-        <div class="rd-content">${esc(r.content)}</div>
-        ${['relatorio', 'laudo', 'parecer', 'declaracao', 'avaliacao'].includes(r.type) ? `<div class="rd-sign"><hr>${esc(r.author_name || '')}<br>${esc(r.author_title || 'Psicóloga')}${r.author_register ? ` · ${esc(r.author_register)}` : ''}</div>` : ''}
-        <div class="faint no-print" style="margin-top:36px;font-size:12px;border-top:1px solid var(--border);padding-top:12px">Criado em ${App.fmtDateTime(r.created_at)}${r.updated_at !== r.created_at ? ` · atualizado em ${App.fmtDateTime(r.updated_at)}` : ''}</div>
-      </article>`;
-    App.$('#rd-print').onclick = () => window.print();
+      <div id="rd-bar">${App.Doc.exportBar(`<button class="btn ghost" id="rd-compiled">${icon('book')} Relatório do paciente</button>`)}</div>
+      ${App.Doc.render(App.reportModel(r, sig))}
+      <div class="card card-pad no-print rd-audios">
+        <div class="rd-audios-h"><h3>${icon('mic')} Gravações da sessão</h3>
+          ${canEdit ? `<button class="btn sm" id="rd-rec">${icon('mic', 'sm')} Gravar áudio</button>` : ''}</div>
+        ${audios.length ? App.audioListHTML(audios, canEdit) : '<p class="faint" style="margin:0;font-size:13px">Nenhuma gravação anexada a este registro.</p>'}
+        ${mine && !sig && r.type !== 'registro' ? `<div class="info-banner" style="margin:14px 0 0">${icon('pen', 'sm')}<span>Cadastre sua assinatura para que ela apareça automaticamente nos documentos. <button class="btn sm ghost" id="rd-sig">Cadastrar assinatura</button></span></div>` : ''}
+        <div class="faint" style="margin-top:14px;font-size:12px">Criado em ${App.fmtDateTime(r.created_at)}${r.updated_at !== r.created_at ? ` · atualizado em ${App.fmtDateTime(r.updated_at)}` : ''}</div>
+      </div>`;
+    App.Doc.bindExport(App.$('#rd-bar'), () => App.reportModel(r, sig));
+    App.$('#rd-compiled').onclick = () => App.openPatientReportPicker({ id: r.patient_id });
     const eb = App.$('#rd-edit'); if (eb) eb.onclick = () => App.openReportEditor(r, () => App.dispatch());
+    const rb = App.$('#rd-rec'); if (rb) rb.onclick = () => App.openRecorderFor(r, () => App.dispatch());
+    const sb = App.$('#rd-sig'); if (sb) sb.onclick = () => App.Doc.openSignatureSetup(() => App.dispatch());
+    App.bindAudioList(el.querySelector('.rd-audios'), () => App.dispatch());
   }
 
   App.openReportEditor = async (r, onSaved) => {
@@ -92,36 +109,69 @@
       ${App.selectField('Tipo de documento', 'type', App.options(App.DICT.reportType, r.type || 'evolucao'))}
       ${App.field('Título *', 'title', r.title, { cls: 'span-2', attrs: 'required', ph: 'Ex.: Sessão 12 — elaboração do luto' })}
       ${App.field('Data da sessão / documento', 'session_date', r.session_date || App.isoDate(new Date()), { type: 'date' })}
+      <div class="span-3" id="rp-rec"></div>
       <div class="field span-3"><label style="display:flex;justify-content:space-between;align-items:center">Conteúdo
         <button type="button" class="btn sm ghost" id="rp-tpl">${icon('layers', 'sm')} Inserir modelo</button></label>
         <textarea class="textarea editor" name="content" placeholder="Escreva aqui o registro…">${esc(r.content ?? TEMPLATES[r.type || 'evolucao'])}</textarea></div>
+      ${editing && r.audios && r.audios.length ? `<div class="span-3 rp-saved"><div class="faint" style="font-size:12.5px;margin-bottom:6px">${icon('mic', 'sm')} Gravações já salvas neste registro</div>${App.audioListHTML(r.audios, true)}</div>` : ''}
       <label class="check span-3" style="padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--gold) 40%,var(--border))">
         <input type="checkbox" name="private" ${r.private ? 'checked' : ''}> ${icon('lock', 'sm')} <span><b>Privado</b> — somente eu e a administração poderemos ver este registro (indicado para relatos pessoais e anotações de processo).</span></label>
     </form>`;
+    let ctl = null;
     App.modal({
       title: editing ? 'Editar registro' : 'Novo registro clínico', icon: 'file', size: 'xwide', body,
       foot: `${editing ? `<button class="btn danger left" id="rp-del">${icon('trash')} Excluir</button>` : `<span class="left faint" style="font-size:12.5px;display:flex;gap:6px;align-items:center">${icon('lock', 'sm')} Salvo com criptografia</span>`}
         <button class="btn" data-close>Cancelar</button><button class="btn primary" id="rp-save">${icon('check')} Salvar</button>`,
+      beforeClose: async () => !(ctl && (ctl.busy() || ctl.pending().length)) || App.confirm('Gravação não salva', 'Há uma gravação de áudio que ainda não foi salva. Deseja sair e descartá-la?', { okText: 'Sair sem salvar', danger: true }),
+      onClose: () => ctl && ctl.destroy(),
       onMount(m, close) {
         const f = m.querySelector('#rp-form');
         const ta = f.querySelector('textarea');
         const typeSel = f.querySelector('[name=type]');
         let pristine = !editing;
         ta.addEventListener('input', () => { pristine = false; });
-        typeSel.onchange = () => { if (pristine || !ta.value.trim()) { ta.value = TEMPLATES[typeSel.value] || ''; pristine = true; } };
+        // gravação de áudio: disponível em todos os tipos, aberta por padrão nas evoluções
+        const recHost = m.querySelector('#rp-rec');
+        const insertAtCursor = (txt) => {
+          const a = ta.selectionStart ?? ta.value.length; const before = ta.value.slice(0, a);
+          const pre = before && !before.endsWith('\n') ? '\n' : '';
+          ta.setRangeText(pre + txt, a, ta.selectionEnd ?? a, 'end'); ta.focus(); pristine = false;
+        };
+        const mountRec = () => { if (!ctl) ctl = App.SessionRecorder(recHost, { onMark: insertAtCursor }); };
+        const showRecToggle = () => {
+          if (ctl) return;
+          if (typeSel.value === 'evolucao') { mountRec(); return; }
+          recHost.innerHTML = `<button type="button" class="btn sm ghost">${icon('mic', 'sm')} Gravar áudio da sessão</button>`;
+          recHost.firstElementChild.onclick = mountRec;
+        };
+        showRecToggle();
+        typeSel.onchange = () => { if (pristine || !ta.value.trim()) { ta.value = TEMPLATES[typeSel.value] || ''; pristine = true; } showRecToggle(); };
         m.querySelector('#rp-tpl').onclick = () => { ta.value = `${ta.value}${ta.value ? '\n\n' : ''}${TEMPLATES[typeSel.value] || ''}`; ta.focus(); };
-        m.querySelector('#rp-save').onclick = async () => {
+        const saved = m.querySelector('.rp-saved'); if (saved) App.bindAudioList(saved, (aid) => { const it = saved.querySelector(`[data-audio="${aid}"]`); if (it) it.remove(); r.audios = r.audios.filter((a) => a.id !== aid); });
+        let createdId = editing ? r.id : null;
+        const saveBtn = m.querySelector('#rp-save');
+        saveBtn.onclick = async () => {
           if (!f.reportValidity()) return;
+          if (ctl && ctl.busy()) await ctl.stop();
           const d = App.formData(f);
+          const label = saveBtn.innerHTML;
+          saveBtn.disabled = true; saveBtn.innerHTML = '<span class="spinner"></span> Salvando…';
           try {
-            const res = await App.busy(m.querySelector('#rp-save'), () => (editing ? App.put(`/reports/${r.id}`, d) : App.post('/reports', d)));
+            if (createdId) await App.put(`/reports/${createdId}`, d);
+            else createdId = (await App.post('/reports', d)).id;
+            if (ctl && ctl.pending().length) {
+              await ctl.saveTo(createdId, (fr, left) => { saveBtn.innerHTML = `<span class="spinner"></span> Enviando áudio${left > 1 ? ` (${left})` : ''} ${Math.round(fr * 100)}%`; });
+            }
             close(); App.toast('Registro salvo com segurança.');
-            if (onSaved) onSaved(); else App.go(`#/relatorios/${editing ? r.id : res.id}`);
-          } catch (ex) { App.handle(ex); }
+            if (onSaved) onSaved(); else App.go(`#/relatorios/${createdId}`);
+          } catch (ex) {
+            App.handle(ex);
+            if (createdId && !editing) App.toast('O texto foi salvo; tente salvar novamente para enviar a gravação.', 'err');
+          } finally { saveBtn.disabled = false; saveBtn.innerHTML = label; }
         };
         const del = m.querySelector('#rp-del');
         if (del) del.onclick = async () => {
-          if (!await App.confirm('Excluir registro', 'Este documento será excluído permanentemente. Lembre-se da obrigação de guarda documental (mínimo de 5 anos).', { okText: 'Excluir', danger: true })) return;
+          if (!await App.confirm('Excluir registro', 'Este documento e suas gravações serão excluídos permanentemente. Lembre-se da obrigação de guarda documental (mínimo de 5 anos).', { okText: 'Excluir', danger: true })) return;
           try { await App.del(`/reports/${r.id}`); close(); App.toast('Registro excluído.'); App.go('#/relatorios'); } catch (ex) { App.handle(ex); }
         };
       },
