@@ -33,21 +33,23 @@
   /* lista unificada: documentos dos modelos + relatórios/laudos/declarações salvos no prontuário */
   async function issued(pid) {
     const q = pid ? `?patient_id=${pid}` : '';
-    const [docs, reps] = await Promise.all([
+    const [docs, reps, pdfs] = await Promise.all([
       App.get(`/documents${q}`).catch(() => []),
       App.can('relatorios') ? App.get(`/reports${q}`).catch(() => []) : [],
+      App.pdfIssuedRows ? App.pdfIssuedRows(pid) : [],
     ]);
     const rows = docs.map((d) => ({ date: d.doc_date || d10(d.created_at), kind: (App.DOC_BY[d.model] || {}).label || d.model, icon: (App.DOC_BY[d.model] || {}).icon || 'file', title: d.title, patient: d.patient_social_name || d.patient_name, author: d.author_name, href: `#/documento/${d.model}?id=${d.id}` }));
     for (const r of reps.filter((x) => ['relatorio', 'laudo', 'parecer', 'declaracao', 'devolutiva'].includes(x.type))) {
       rows.push({ date: d10(r.session_date || r.created_at), kind: App.DICT.reportType[r.type] || r.type, icon: 'book', title: r.title, patient: r.patient_name, author: r.author_name, href: `#/relatorios/${r.id}`, lock: true });
     }
+    rows.push(...pdfs);
     return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   }
   const issuedTable = (rows, { patientCol = true, limit = 0 } = {}) => {
     const list = limit ? rows.slice(0, limit) : rows;
     if (!list.length) return App.empty('file', 'Nenhum documento emitido ainda.');
     return `<div class="table-wrap"><table class="table"><thead><tr><th>Data</th><th>Documento</th>${patientCol ? '<th>Paciente</th>' : ''}<th>Emitido por</th></tr></thead><tbody>
-      ${list.map((r) => `<tr class="clickable" data-href="${esc(r.href)}"><td>${App.fmtDate(r.date)}</td><td><span class="doc-kind">${icon(r.icon, 'sm')} ${esc(r.kind)}${r.lock ? ` ${icon('lock', 'sm lock')}` : ''}</span><div class="faint" style="font-size:12.5px">${esc(r.title || '')}</div></td>${patientCol ? `<td>${esc(r.patient || '—')}</td>` : ''}<td>${esc(r.author || '')}</td></tr>`).join('')}</tbody></table></div>`;
+      ${list.map((r) => `<tr class="clickable" data-href="${esc(r.href)}"><td>${App.fmtDate(r.date)}</td><td><span class="doc-kind">${icon(r.icon, 'sm')} ${esc(r.kind)}${r.lock ? ` ${icon('lock', 'sm lock')}` : ''}</span>${r.status ? `<div style="margin-top:4px">${r.status}</div>` : ''}${r.title ? `<div class="faint" style="font-size:12.5px">${esc(r.title)}</div>` : ''}</td>${patientCol ? `<td>${esc(r.patient || '—')}</td>` : ''}<td>${esc(r.author || '')}</td></tr>`).join('')}</tbody></table></div>`;
   };
   const bindRows = (root) => root.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-href]'); if (tr) App.go(tr.dataset.href); });
 
@@ -56,17 +58,21 @@
     async render(el) {
       el.innerHTML = `${App.pageHead('Documentos', 'Modelos prontos com o seu papel timbrado — preencha, revise e baixe em PDF, Word ou imprima.')}
         ${cardsHTML()}
+        ${App.pdfSectionHTML ? App.pdfSectionHTML() : ''}
         <div class="card" style="margin-top:22px"><div class="card-head"><h3>${icon('clock')} Emitidos recentemente</h3><a class="btn sm ghost" href="#/documentos-emitidos">Ver todos ${icon('arrowR', 'sm')}</a></div>
           <div class="card-body" id="doc-recent"><span class="spinner" style="display:inline-block;color:var(--accent)"></span></div></div>`;
       bindCards(el);
-      const box = App.$('#doc-recent'); box.innerHTML = issuedTable(await issued(), { limit: 8 }); bindRows(box);
+      const box = App.$('#doc-recent');
+      const recent = async () => { box.innerHTML = issuedTable(await issued(), { limit: 8 }); };
+      bindRows(box);
+      await Promise.all([recent(), App.bindPdfSection ? App.bindPdfSection(el, null, recent) : null]);
     },
   });
 
   App.route('documentos-emitidos', {
     allowed: canDocs,
     async render(el) {
-      el.innerHTML = `<a class="crumb" href="#/documentos">${icon('chevL', 'sm')} Documentos</a>${App.pageHead('Documentos emitidos', 'Declarações, recibos, notas, encaminhamentos, laudos, contratos e relatórios.')}
+      el.innerHTML = `<a class="crumb" href="#/documentos">${icon('chevL', 'sm')} Documentos</a>${App.pageHead('Documentos emitidos', 'Declarações, recibos, notas, encaminhamentos, laudos, contratos (inclusive os assinados pelo link) e relatórios.')}
         <div class="toolbar"><input class="input" id="de-q" placeholder="Buscar por paciente ou documento…" style="max-width:340px"></div><div id="de-list"></div>`;
       const rows = await issued();
       const draw = () => { const q = App.$('#de-q').value.trim().toLowerCase(); App.$('#de-list').innerHTML = issuedTable(rows.filter((r) => !q || `${r.patient} ${r.kind} ${r.title}`.toLowerCase().includes(q))); };
@@ -77,9 +83,13 @@
   /** Aba "Documentos" na ficha do paciente */
   App.renderPatientDocuments = async (box, p) => {
     box.innerHTML = `<div class="card card-pad"><h3 style="margin:0 0 12px;display:flex;gap:8px;align-items:center">${icon('plus')} Emitir documento para ${esc((p.social_name || p.name).split(' ')[0])}</h3>${cardsHTML(p.id)}</div>
+      ${App.pdfSectionHTML ? `<div style="margin-top:18px">${App.pdfSectionHTML()}</div>` : ''}
       <div class="card" style="margin-top:18px"><div class="card-head"><h3>${icon('file')} Documentos emitidos</h3></div><div class="card-body" id="pd-list"><span class="spinner" style="display:inline-block;color:var(--accent)"></span></div></div>`;
     bindCards(box, p.id);
-    const l = box.querySelector('#pd-list'); l.innerHTML = issuedTable(await issued(p.id), { patientCol: false }); bindRows(l);
+    const l = box.querySelector('#pd-list');
+    const list = async () => { l.innerHTML = issuedTable(await issued(p.id), { patientCol: false }); };
+    bindRows(l);
+    await Promise.all([list(), App.bindPdfSection ? App.bindPdfSection(box, p.id, list) : null]);
   };
 
   /* ===================== editor de documento ===================== */

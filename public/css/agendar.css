@@ -58,3 +58,28 @@ body.pub { background: var(--bg); }
 .cf-actions .btn.sel { border-color: var(--accent); color: var(--accent); }
 .cf-cancel { color: var(--rose); }
 .pub-done .cf-when { margin-top: 8px; }
+
+/* ===== Documento para assinatura (link do paciente) ===== */
+.as-card { display: grid; gap: 14px; }
+.as-card .hc-greet { font-family: var(--font-caps); font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin: 0; font-weight: 600; }
+.as-lead { margin: 0; color: var(--text-2); line-height: 1.6; }
+.as-lead .faint { display: block; font-size: 13px; margin-top: 4px; }
+.as-info { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--teal) 10%, transparent); color: var(--text-2); font-size: 14px; }
+.as-steps { list-style: none; counter-reset: st; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.as-steps > li { counter-increment: st; position: relative; padding: 14px 0 18px 52px; border-top: 1px solid var(--border); display: grid; gap: 8px; justify-items: start; }
+.as-steps > li::before { content: counter(st); position: absolute; left: 0; top: 12px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft); color: var(--accent); font-weight: 700; }
+.as-steps > li > b { font-size: 16.5px; }
+.as-steps p { margin: 0; color: var(--text-2); line-height: 1.6; font-size: 14.5px; }
+.as-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.as-opt { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.as-opt.rec { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.as-opt p { font-size: 13.5px !important; }
+.as-tag { font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.as-drop { width: 100%; box-sizing: border-box; display: flex; gap: 12px; align-items: center; justify-content: center; padding: 22px 16px; border: 2px dashed var(--border); border-radius: var(--radius); color: var(--text-2); cursor: pointer; text-align: center; transition: border-color .2s, background .2s; }
+.as-drop:hover, .as-drop.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--text); }
+.as-privacy { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 4px 0 0; font-size: 13px; color: var(--text-3); }
+.as-checks { display: grid; gap: 8px; margin: 10px 0 6px; text-align: left; }
+.as-checks span { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
+.as-checks .ok { color: var(--teal); }
+.as-checks .warn { color: #a5532f; }
+@media (max-width: 620px) { .as-opts { grid-template-columns: 1fr; } .as-steps > li { padding-left: 46px; } }

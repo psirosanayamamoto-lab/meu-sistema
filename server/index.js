@@ -27,6 +27,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/c/:token', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'confirmar.html')));
+app.get('/d/:token', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'assinar.html')));
 app.get('/agendar', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'agendar.html')));
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'index.html' }));
 
@@ -61,6 +62,8 @@ app.use('/api', (req, res, next) => {
   if (req.method === 'POST' && req.path === '/backup/restore' && req.is('application/octet-stream') && req.get('X-Restore-Request') === '1') return next();
   // exceção: envio da gravação de áudio de uma sessão
   if (req.method === 'POST' && /^\/reports\/\d+\/audios$/.test(req.path) && req.is('application/octet-stream') && req.get('X-Audio-Upload') === '1') return next();
+  // exceção: envio de PDF (modelo, documento assinado anexado ou devolvido pelo paciente pelo link)
+  if (req.method === 'POST' && /^\/(pdf-templates|pdf-requests\/\d+\/files|public\/doc\/[\w-]+\/return)$/.test(req.path) && req.is('application/pdf') && req.get('X-Pdf-Upload') === '1') return next();
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method) && !req.is('application/json')) {
     return res.status(415).json({ error: 'Envie os dados em JSON.' });
   }
@@ -656,8 +659,10 @@ require('./anamnese')(app, { all, get, run, S, P, audit, fail, str, int, auth, n
 
 require('./sublet')(app, { all, get, run, tx, P, audit, fail, str, int, cents, auth, need, adminOnly, localIso });
 
-require('./messages')(app, { all, get, run, tx, S, P, audit, fail, str, int, auth, need, adminOnly, ip,
+const { notify } = require('./messages')(app, { all, get, run, tx, S, P, audit, fail, str, int, auth, need, adminOnly, ip,
   loadPatient, apptScope, APPT_SELECT, localIso, settingsObj });
+
+require('./contratos')(app, { express, all, get, run, S, P, audit, fail, str, int, auth, need, adminOnly, ip, loadPatient, patientScope, notify, settingsObj });
 
 /* ---------- Erros ---------- */
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));

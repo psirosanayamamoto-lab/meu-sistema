@@ -93,7 +93,13 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
   const SKIP_COL = /password|_hash$|token/i;
   function plainRows(t) {
     // gravações de áudio: o conteúdo vai como arquivo separado (pasta do prontuário), não dentro da planilha
-    const cols = t === 'report_audios' ? 'id, report_id, patient_id, author_id, mime, duration_sec, size, consent, label, created_at' : '*';
+    const BLOBLESS = {
+      report_audios: 'id, report_id, patient_id, author_id, mime, duration_sec, size, consent, label, created_at',
+      pdf_templates: 'id, name, filename, size, pages, fields, patient_fields, defaults_enc, active, created_by, created_at, updated_at',
+      pdf_requests: 'id, patient_id, template_id, title, prefill_enc, sent_sha256, status, expires_at, opened_at, returned_at, completed_at, author_id, created_at, updated_at',
+      pdf_request_files: 'id, request_id, kind, filename, size, sha256, check_json, uploaded_by, created_at',
+    };
+    const cols = BLOBLESS[t] || '*';
     return all(`SELECT ${cols} FROM ${t}`).map((r) => {
       const o = {};
       for (const [k, v] of Object.entries(r)) {
@@ -162,6 +168,7 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
     if (!includeClinical) {
       data.patients.forEach((p) => CLIN.forEach((c) => delete p[c]));
       delete data.reports; delete data.anamneses; delete data.report_audios;
+      delete data.pdf_request_files; // o PDF devolvido traz a Ficha de Segurança (dados de saúde)
       if (data.documents) data.documents = data.documents.filter((d) => !['laudo', 'encaminhamento'].includes(d.model));
     }
     const byId = (t) => Object.fromEntries((data[t] || []).map((r) => [r.id, r]));
@@ -213,7 +220,7 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
     // prontuários em texto, uma pasta por paciente
     if (includeClinical) {
       const folder = (pid) => `prontuarios/${String(pid).padStart(4, '0')} - ${safeName(pn(pid))}`;
-      const used = new Set(); const uniq = (n) => { let x = n; let i = 2; while (used.has(x)) x = n.replace(/(\.txt)$/, ` (${i++})$1`); used.add(x); return x; };
+      const used = new Set(); const uniq = (n) => { let x = n; let i = 2; while (used.has(x)) x = n.replace(/(\.[a-z0-9]+)$/i, ` (${i++})$1`); used.add(x); return x; };
       for (const a of data.anamneses || []) {
         files.push({ name: uniq(`${folder(a.patient_id)}/anamnese-${a.model}-${(a.interview_date || a.created_at || '').slice(0, 10)}.txt`), data: anamneseText(a, pn(a.patient_id), un(a.author_id)) });
       }
@@ -226,6 +233,14 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
         if (!d.patient_id) continue;
         const txt = (d.data && d.data.text) || JSON.stringify(d.data || {}, null, 2);
         files.push({ name: uniq(`${folder(d.patient_id)}/documentos/${(d.doc_date || d.created_at || '').slice(0, 10)} - ${safeName(d.title)}.txt`), data: `${txt}\n` });
+      }
+      // documentos em PDF assinados pelo paciente (e a via enviada)
+      const RQ = byId('pdf_requests');
+      for (const f of data.pdf_request_files || []) {
+        const r = RQ[f.request_id]; if (!r) continue;
+        let buf; try { buf = S.decryptBuf(get('SELECT data_enc FROM pdf_request_files WHERE id = ?', f.id).data_enc); } catch { continue; }
+        const tag = f.kind === 'final' ? 'assinado (via final)' : f.uploaded_by ? 'assinado (anexado)' : 'devolvido pelo paciente';
+        files.push({ name: uniq(`${folder(r.patient_id)}/documentos/${(f.created_at || '').slice(0, 10)} - ${safeName(r.title)} - ${tag}.pdf`), data: buf });
       }
       for (const a of data.report_audios || []) {
         let audio;
@@ -242,6 +257,11 @@ module.exports = function backup(app, { db, all, get, run, S, audit, fail, str, 
         ['private', 'Privado'], ['author_id', 'Profissional', (r) => un(r.author_id)], ['content', 'Conteúdo']]) });
     }
 
+    // modelos em PDF (contratos etc.)
+    for (const t of data.pdf_templates || []) {
+      let buf; try { buf = S.decryptBuf(get('SELECT data_enc FROM pdf_templates WHERE id = ?', t.id).data_enc); } catch { continue; }
+      files.push({ name: `modelos-pdf/${t.id} - ${safeName(t.name)}.pdf`, data: buf });
+    }
     // identidade visual
     for (const r of all("SELECT key, value FROM settings WHERE key LIKE 'brand_%'")) {
       const m = /^data:image\/([a-z+]+);base64,(.*)$/s.exec(r.value || '');

@@ -347,6 +347,55 @@ CREATE TABLE IF NOT EXISTS documents (
   updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_documents_patient ON documents(patient_id);
+-- Modelos em PDF preenchível e envios para o paciente preencher e assinar
+CREATE TABLE IF NOT EXISTS pdf_templates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  filename TEXT,
+  size INTEGER,
+  pages INTEGER,
+  fields TEXT,
+  patient_fields TEXT,
+  defaults_enc TEXT,
+  data_enc BLOB NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS pdf_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+  template_id INTEGER REFERENCES pdf_templates(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  token_hash TEXT UNIQUE,
+  token_enc TEXT,
+  prefill_enc TEXT,
+  sent_enc BLOB NOT NULL,
+  sent_sha256 TEXT,
+  status TEXT NOT NULL DEFAULT 'enviado',
+  expires_at TEXT,
+  opened_at TEXT,
+  returned_at TEXT,
+  completed_at TEXT,
+  author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_pdfreq_patient ON pdf_requests(patient_id);
+CREATE TABLE IF NOT EXISTS pdf_request_files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id INTEGER NOT NULL REFERENCES pdf_requests(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  filename TEXT,
+  size INTEGER,
+  sha256 TEXT,
+  check_json TEXT,
+  data_enc BLOB NOT NULL,
+  uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_pdffiles_req ON pdf_request_files(request_id);
 `);
 // Assinatura (imagem) de cada profissional, usada nos documentos emitidos
 addColumn('users', 'signature_enc', 'TEXT');

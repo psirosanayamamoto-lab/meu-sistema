@@ -1381,3 +1381,43 @@ table.table { width: 100%; border-collapse: collapse; }
 .dc-tplbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 .cmp-side > .cmp-sec:first-child { border-top: 0; padding-top: 0; }
 .report-doc.pro .rd-sign-pair .rd-sig-img { height: 60px; max-height: 60px; object-fit: contain; margin: 0 auto; }
+
+/* ===== Documentos em PDF para assinatura ===== */
+.pdf-sec { margin-top: 4px; }
+.pdf-sec .card-head h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pdf-tpls { display: grid; gap: 10px; }
+.pdf-tpl, .pdf-file { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.pdf-file { align-items: start; margin-top: 10px; }
+.pdf-tpl > div:nth-child(2), .pdf-file-main { display: grid; gap: 3px; min-width: 0; }
+.pdf-tpl .faint, .pdf-file .faint { font-size: 12.5px; }
+.pdf-tpl-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--gold-soft); color: var(--accent); }
+.pdf-tpl-act { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.pdf-empty { display: flex; gap: 14px; align-items: center; color: var(--text-2); line-height: 1.55; }
+.pdf-empty > svg { width: 34px; height: 34px; color: var(--accent); flex: none; }
+.pdf-st { display: inline-flex; gap: 5px; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); white-space: nowrap; }
+.pdf-h { margin: 18px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--text-2); }
+.pdf-h .faint { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.pdf-h3 { margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
+.pdf-grid { gap: 10px 14px; }
+.pdf-grid .span-2 { grid-column: 1 / -1; }
+.pdf-lock { color: var(--text-3); vertical-align: -2px; }
+.pdf-more { margin-top: 12px; font-size: 13.5px; }
+.pdf-more summary { cursor: pointer; color: var(--text-2); font-weight: 600; }
+.pdf-link { display: flex; gap: 8px; }
+.pdf-link .input { flex: 1; min-width: 0; font-size: 13px; }
+.pdf-share { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.pdf-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 4px 0 20px; }
+.pdf-step { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text-3); position: relative; }
+.pdf-step b { font-size: 13.5px; }
+.pdf-step span { font-size: 12.5px; }
+.pdf-step.on { color: var(--text); border-color: color-mix(in srgb, var(--teal) 45%, var(--border)); background: color-mix(in srgb, var(--teal) 7%, var(--surface)); }
+.pdf-step.on > svg { color: var(--teal); }
+.pdf-cols { align-items: start; gap: 18px; }
+.pdf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+.pdf-chip { display: inline-flex; gap: 5px; align-items: center; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
+.pdf-chip.ok { color: var(--teal); background: color-mix(in srgb, var(--teal) 12%, transparent); }
+.pdf-chip.warn { color: #a5532f; background: color-mix(in srgb, #c9852b 15%, transparent); }
+.pdf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.as-drop { width: 100%; box-sizing: border-box; display: flex; gap: 12px; align-items: center; justify-content: center; padding: 18px 16px; border: 2px dashed var(--border); border-radius: var(--radius); color: var(--text-2); cursor: pointer; text-align: center; font-size: 13.5px; transition: border-color .2s, background .2s; }
+.as-drop:hover { border-color: var(--accent); color: var(--text); }
+@media (max-width: 900px) { .pdf-steps { grid-template-columns: 1fr 1fr; } .pdf-cols { grid-template-columns: 1fr; } }
