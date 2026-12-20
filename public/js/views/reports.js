@@ -63,8 +63,8 @@
       { t: 'p', text: r.content },
       ...(r.audios && r.audios.length ? [{ t: 'note', text: `Gravação em áudio da sessão arquivada no prontuário (${r.audios.map((a) => App.fmtDur(a.duration_sec)).join(' + ')}), com consentimento do(a) paciente.` }] : []),
     ],
-    sign: SIGNED.includes(r.type) ? { name: r.author_name || '', title: r.author_title || 'Psicóloga', register: r.author_register, image: sig || null,
-      place: ['relatorio', 'laudo', 'parecer', 'declaracao', 'avaliacao'].includes(r.type) ? `${localStorage.getItem('doc-local') ? `${localStorage.getItem('doc-local')}, ` : ''}${App.Doc.longDate(r.session_date || r.created_at)}.` : '' } : null,
+    sign: SIGNED.includes(r.type) ? { name: r.author_name || '', title: App.Doc.profTitle(r.author_title), register: r.author_register, image: sig || null,
+      place: ['relatorio', 'laudo', 'parecer', 'declaracao', 'avaliacao'].includes(r.type) ? `${App.Doc.city() ? `${App.Doc.city()}, ` : ''}${App.Doc.longDate(r.session_date || r.created_at)}.` : '' } : null,
     footer: 'Documento sigiloso do prontuário psicológico. Uso restrito à finalidade a que se destina (Resoluções CFP nº 01/2009 e nº 06/2019).',
     filename: `${App.DICT.reportType[r.type] || 'Documento'} - ${r.patient_name} - ${String(r.session_date || r.created_at).slice(0, 10)}`,
   });

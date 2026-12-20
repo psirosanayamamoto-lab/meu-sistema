@@ -219,7 +219,10 @@
           </div>
           <div class="card card-pad" style="display:grid;gap:14px;align-content:start">
             <h3 style="margin:0;display:flex;gap:10px;align-items:center">${icon('file')} Dados para documentos</h3>
-            <p class="faint" style="margin:0;font-size:12.5px">Aparecem no cabeçalho dos relatórios impressos.</p>
+            <p class="faint" style="margin:0;font-size:12.5px">Aparecem no papel timbrado dos relatórios (cabeçalho e rodapé de cada página).</p>
+            ${App.field('Título do papel timbrado', 'doc_header', s.doc_header, { ph: `${s.clinic_name || 'Seu nome'} – Psicologia Clínica` })}
+            ${App.field('Primeira linha do rodapé', 'doc_footer', s.doc_footer, { ph: `Psicóloga Clínica ${s.clinic_name || ''}`.trim() })}
+            ${App.field('Cidade (para a data dos documentos)', 'city', s.city, { ph: 'Ex.: São Paulo' })}
             ${App.field('Telefone', 'phone', s.phone)}
             ${App.field('E-mail', 'email', s.email, { type: 'email' })}
             ${App.field('Endereço', 'address', s.address)}

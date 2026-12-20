@@ -50,10 +50,10 @@
       const qs = new URLSearchParams((location.hash.split('?')[1]) || '');
       const st = {
         mode: qs.get('modo') === 'evolucao' ? 'evolucao' : 'geral', from: '', to: '', privados: false,
-        interessado: '', finalidade: 'Acompanhamento psicológico — solicitação do(a) próprio(a) paciente',
-        demanda: null, procedimento: null, analise: null, conclusao: null,
-        incl: { frequencia: true, tabela: false, anexo: true, anamnese: true, outros: true },
-        assinar: true, local: localStorage.getItem('doc-local') || '',
+        destino: '', fontes: { psiq: false, neuro: false }, cpf: true,
+        finalidade: null, historico: null, hipoteses: null, observacoes: null, consideracoes: null, conclusao: null, recomendacoes: null,
+        incl: { frequencia: qs.get('modo') === 'evolucao', tabela: false, anexo: false, anamnese: true, outros: false },
+        assinar: true, local: localStorage.getItem('doc-local') || (App.state.settings || {}).city || '',
       };
       let data = null; let sig = null;
       el.innerHTML = `<a class="crumb" href="#/pacientes/${pid}">${icon('chevL', 'sm')} Voltar ao paciente</a>
@@ -77,20 +77,26 @@
             <div class="grid-2">${App.field('De', 'from', st.from, { type: 'date' })}${App.field('Até', 'to', st.to, { type: 'date' })}</div>
             <div class="chips cmp-chips">${[['all', 'Todo o acompanhamento'], ['3', 'Últimos 3 meses'], ['6', 'Últimos 6 meses'], ['y', 'Este ano']].map(([k, l]) => `<button class="chip" data-per="${k}">${l}</button>`).join('')}</div>
           </div>
-          ${geral ? `<div class="cmp-sec"><b>Identificação</b>
-            ${App.field('Interessado(a) / solicitante', 'interessado', st.interessado, { ph: 'Ex.: o(a) próprio(a) paciente, Dr(a). …, escola …' })}
-            ${App.field('Assunto / finalidade', 'finalidade', st.finalidade)}</div>
+          ${geral ? `<div class="cmp-sec"><b>Solicitação</b>
+            ${App.field('Para apresentação a (opcional)', 'destino', st.destino, { ph: 'Ex.: médico(a) psiquiatra, perícia do INSS, escola…' })}
+            <div class="faint" style="font-size:12px">Informações complementares consideradas:</div>
+            <label class="check"><input type="checkbox" data-fonte="psiq" ${st.fontes.psiq ? 'checked' : ''}> <span>Acompanhamento psiquiátrico</span></label>
+            <label class="check"><input type="checkbox" data-fonte="neuro" ${st.fontes.neuro ? 'checked' : ''}> <span>Avaliação neuropsicológica</span></label>
+            ${data && data.patient.cpf ? `<label class="check"><input type="checkbox" id="cmp-cpf" ${st.cpf ? 'checked' : ''}> <span>Mostrar o CPF na identificação</span></label>` : ''}</div>
           <div class="cmp-sec"><b>Conteúdo</b>
-            ${ta('demanda', '2. Descrição da demanda', 4)}
-            ${ta('procedimento', '3. Procedimento', 6, '(gerado a partir da agenda)')}
-            ${ta('analise', '4. Análise', 10, '(rascunho a partir das evoluções)')}
-            <button class="btn sm ghost" id="cmp-redraft">${icon('sparkle', 'sm')} Refazer rascunho a partir das evoluções</button>
-            ${ta('conclusao', '5. Conclusão', 5)}</div>` : ''}
+            ${ta('finalidade', '1. Identificação e finalidade do documento', 7)}
+            ${ta('historico', '2. Histórico de acompanhamento', 7, '(datas e frequência da agenda)')}
+            ${ta('hipoteses', 'Hipóteses diagnósticas', 3, '(uma por linha — ex.: F41.1 – Transtorno de ansiedade generalizada)')}
+            ${ta('observacoes', '3. Observações clínicas', 9, '(rascunho a partir das evoluções)')}
+            ${ta('consideracoes', '4. Considerações clínicas', 7)}
+            <button class="btn sm ghost" id="cmp-redraft">${icon('sparkle', 'sm')} Refazer rascunhos a partir das evoluções</button>
+            ${ta('conclusao', '5. Conclusão', 5)}
+            ${ta('recomendacoes', '6. Recomendações', 5)}</div>` : ''}
           <div class="cmp-sec"><b>Incluir</b>
             ${ck('frequencia', 'Resumo de frequência (sessões, faltas, assiduidade)')}
             ${ck('tabela', 'Tabela com todos os atendimentos do período')}
-            ${geral ? ck('anexo', 'Anexo: registro de evolução sessão a sessão') : ''}
-            ${geral && data && data.clinical_access ? ck('anamnese', 'Dados da anamnese na demanda e no procedimento') : ''}
+            ${geral ? ck('anexo', 'Anexo: registro de evolução sessão a sessão (compilado)') : ''}
+            ${geral && data && data.clinical_access ? ck('anamnese', 'Usar a anamnese nos rascunhos (motivo da procura)') : ''}
             ${geral ? ck('outros', 'Lista de outros documentos emitidos') : ''}
             <label class="check"><input type="checkbox" id="cmp-priv" ${st.privados ? 'checked' : ''}> <span>Incluir meus registros <b>privados</b> ${icon('lock', 'sm')}</span></label>
           </div>
@@ -109,7 +115,10 @@
           };
         });
         side.querySelectorAll('input[name=from], input[name=to]').forEach((i) => { i.onchange = () => { st[i.name] = i.value; load(); }; });
-        side.querySelectorAll('input[name=interessado], input[name=finalidade], input[name=local]').forEach((i) => { i.oninput = () => { st[i.name] = i.value; if (i.name === 'local') localStorage.setItem('doc-local', i.value); preview(); }; });
+        side.querySelectorAll('[data-fonte]').forEach((c) => { c.onchange = () => { st.fontes[c.dataset.fonte] = c.checked; redraft(false); }; });
+        const cpfc = App.$('#cmp-cpf'); if (cpfc) cpfc.onchange = (e) => { st.cpf = e.target.checked; preview(); };
+        side.querySelectorAll('input[name=destino]').forEach((i) => { i.oninput = App.debounce(() => { st.destino = i.value; redraft(false); }, 300); });
+        side.querySelectorAll('input[name=local]').forEach((i) => { i.oninput = () => { st[i.name] = i.value; if (i.name === 'local') localStorage.setItem('doc-local', i.value); preview(); }; });
         side.querySelectorAll('textarea[data-k]').forEach((t) => { t.oninput = () => { st[t.dataset.k] = t.value; preview(); }; });
         side.querySelectorAll('[data-incl]').forEach((c) => { c.onchange = () => { st.incl[c.dataset.incl] = c.checked; preview(); }; });
         App.$('#cmp-priv').onchange = (e) => { st.privados = e.target.checked; load(); };
@@ -117,8 +126,9 @@
         App.$('#cmp-sigset').onclick = () => Doc().openSignatureSetup((s) => { sig = s; drawSide(); preview(); });
         const rd = App.$('#cmp-redraft');
         if (rd) rd.onclick = async () => {
-          if (st.analise && !await App.confirm('Refazer rascunho', 'O texto atual da Análise será substituído por um novo rascunho gerado a partir das evoluções.', { okText: 'Refazer' })) return;
-          st.analise = draftAnalise(); drawSide(); preview();
+          if (!await App.confirm('Refazer rascunhos', 'Os textos de Observações clínicas e Considerações clínicas serão substituídos por novos rascunhos gerados a partir das evoluções.', { okText: 'Refazer' })) return;
+          for (const k of ['observacoes', 'consideracoes']) { st[k] = DRAFTS[k](); st[`_auto_${k}`] = st[k]; }
+          drawSide(); preview();
         };
       };
 
@@ -131,48 +141,70 @@
       const periodTxt = () => { const ds = sessionDates(); const a = st.from || ds[0]; const b = st.to || ds[ds.length - 1]; return a ? `${br(a)} a ${br(b || App.isoDate(new Date()))}` : 'sem sessões registradas'; };
       const lastAnam = () => (st.incl.anamnese && data.anamneses.length ? data.anamneses[data.anamneses.length - 1] : null);
 
-      function draftDemanda() {
-        const a = lastAnam(); const d = (a && a.data) || {};
-        const parts = [];
-        const motivo = d.motivo || d.queixa || d.motivo_consulta || P().chief_complaint;
-        if (motivo) parts.push(`${pname()} buscou atendimento psicológico relatando: ${String(motivo).trim().replace(/\.?$/, '.')}`);
-        if (d.inicio) parts.push(`Quanto ao início e à intensidade das dificuldades, refere: ${String(d.inicio).trim().replace(/\.?$/, '.')}`);
-        if (d.expectativas) parts.push(`Em relação ao processo terapêutico, expressa como expectativa: ${String(d.expectativas).trim().replace(/\.?$/, '.')}`);
-        return parts.join('\n\n') || `[Descreva o motivo da busca pelo atendimento, quem encaminhou e as informações que justificam a elaboração deste documento.]`;
-      }
-      function draftProcedimento() {
-        const ds = sessionDates(); const n = done().length || evolutions().length;
-        const mods = [...new Set(done().map((a) => (App.DICT.modality[a.modality] || a.modality || '').toLowerCase()).filter(Boolean))];
-        const durs = done().map((a) => (App.parse(a.end) - App.parse(a.start)) / 60000).filter((m) => m > 0).sort((a, b) => a - b);
-        const dur = durs.length ? Math.round(durs[Math.floor(durs.length / 2)]) : 0;
-        const faltas = data.appointments.filter((a) => a.status === 'faltou').length;
-        const freq = frequency(done().map((a) => a.start));
-        const L = [];
-        L.push(`O presente documento considera o acompanhamento psicológico realizado no período de ${periodTxt()}. Foram realizadas ${n} ${n === 1 ? 'sessão' : 'sessões'} de psicoterapia individual${mods.length ? `, na modalidade ${mods.join(' e ')}` : ''}${freq ? `, com frequência predominantemente ${freq}` : ''}${dur ? ` e duração aproximada de ${dur} minutos cada` : ''}.${faltas ? ` No período, ${faltas === 1 ? 'houve 1 falta registrada' : `houve ${faltas} faltas registradas`}.` : ''}`);
-        const rec = ['escuta clínica', 'registro de evolução a cada sessão'];
-        const a = lastAnam();
-        if (a) rec.unshift(`entrevista inicial semiestruturada (anamnese — modelo ${(App.ANAMNESE[a.model] || {}).label || a.model}, ${br(a.interview_date || a.created_at)})`);
-        if (data.reports.some((r) => r.audio_count)) rec.push('gravação em áudio de sessões, mediante consentimento do(a) paciente, utilizada exclusivamente como apoio ao registro clínico');
-        L.push(`Como procedimentos e recursos técnicos, foram utilizados: ${rec.join('; ')}.`);
-        if ([...ds].length && ds[0]) L.push(`[Acrescente, se houver, testes ou instrumentos aplicados, contatos com outros profissionais e a abordagem teórica que fundamenta o trabalho.]`);
-        return L.join('\n\n');
-      }
-      function draftAnalise() {
-        const evs = evolutions();
-        if (!evs.length) return '[Não há evoluções registradas no período. Descreva aqui a análise do processo.]';
-        const T = { demanda: [], intervencoes: [], observacoes: [], plano: [] };
-        for (const r of evs) {
+      // concordância: "a paciente" / "o paciente" / "o(a) paciente"
+      const G = () => { const g = String(P().gender || ''); return /fem|mulher|menina/i.test(g) ? 'a' : /masc|homem|menino/i.test(g) ? 'o' : 'o(a)'; };
+      const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+      const de = () => (G() === 'o(a)' ? 'do(a)' : `d${G()}`);
+      const pel = () => (G() === 'o(a)' ? 'pelo(a)' : G() === 'a' ? 'pela' : 'pelo');
+      const lc = (t) => String(t || '').trim().replace(/\.+$/, '').replace(/^./, (c) => c.toLowerCase());
+      const fontesTxt = () => {
+        const f = [st.fontes.psiq && 'do acompanhamento psiquiátrico', st.fontes.neuro && 'da avaliação neuropsicológica previamente realizada'].filter(Boolean);
+        return f.length ? ` e integração das informações provenientes ${f.join(' e ')}` : '';
+      };
+      const sessionsDone = () => done().length || evolutions().length;
+      const DRAFTS = {
+        finalidade: () => [
+          `O presente relatório psicológico tem como finalidade descrever o acompanhamento clínico ${de()} paciente, bem como apresentar observações técnicas acerca de seu funcionamento emocional, cognitivo e comportamental ao longo do processo terapêutico${st.destino ? `, tendo sido elaborado a pedido ${de()} própri${G() === 'o(a)' ? 'o(a)' : G()} paciente para apresentação a ${st.destino.trim()}` : ''}.`,
+          `As considerações apresentadas neste documento baseiam-se no acompanhamento psicoterapêutico longitudinal ${de()} paciente, realizado por meio de entrevistas clínicas regulares, observação do funcionamento emocional, cognitivo e comportamental ao longo das sessões, análise da evolução temporal dos sintomas${fontesTxt()}. A análise clínica considerou ainda os relatos ${de()} paciente ao longo do tratamento, bem como os impactos observados em sua funcionalidade emocional, social e ocupacional.`,
+        ].join('\n\n'),
+        historico: () => {
+          const ds = sessionDates(); const first = ds[0]; const last = ds[ds.length - 1];
+          const a = lastAnam(); const d = (a && a.data) || {};
+          const motivo = d.motivo || P().chief_complaint;
+          const ativo = !P().status || P().status === 'ativo';
+          const L = [];
+          if (first) L.push(ativo ? `${cap(G())} paciente encontra-se em acompanhamento psicológico contínuo desde ${Doc().longDate(first)}.` : `${cap(G())} paciente esteve em acompanhamento psicológico de ${Doc().longDate(first)} a ${Doc().longDate(last)}.`);
+          if (motivo) L[L.length ? L.length - 1 : 0] = `${L.length ? `${L[L.length - 1]} ` : ''}O início do acompanhamento ocorreu em contexto de ${lc(motivo)}.`;
+          const n = sessionsDone(); const freq = frequency(done().map((x) => x.start));
+          const mods = [...new Set(done().map((x) => (App.DICT.modality[x.modality] || x.modality || '').toLowerCase()).filter(Boolean))];
+          if (n) L.push(`No período considerado neste documento (${periodTxt()}), foram realizadas ${n} ${n === 1 ? 'sessão' : 'sessões'} de psicoterapia individual${mods.length ? `, na modalidade ${mods.join(' e ')}` : ''}${freq ? `, com frequência predominantemente ${freq}` : ''}.`);
+          L.push(`[Descreva o contexto em que o acompanhamento teve início, os fatores relatados ${pel()} paciente e a evolução do quadro ao longo do processo terapêutico.]`);
+          return L.join('\n\n');
+        },
+        hipoteses: () => (P().diagnosis ? String(P().diagnosis).split(/\n|;/).map((x) => x.trim().replace(/^[•\-*]\s*/, '')).filter(Boolean).join('\n') : ''),
+        observacoes: () => {
+          const T = compile();
+          const L = [`Durante o acompanhamento psicológico foram observadas manifestações clínicas relevantes envolvendo aspectos emocionais, cognitivos e comportamentais.`,
+            '[Descreva os sintomas mais frequentemente observados, o funcionamento cognitivo e as manifestações comportamentais. Use os registros abaixo, extraídos das evoluções, como apoio e depois apague-os.]'];
+          if (T.observacoes.length) L.push(`Registros das evoluções — observações clínicas:\n${T.observacoes.join('\n')}`);
+          if (T.demanda.length) L.push(`Registros das evoluções — temas trazidos nas sessões:\n${T.demanda.join('\n')}`);
+          return L.join('\n\n');
+        },
+        consideracoes: () => {
+          const T = compile();
+          const L = [`A análise do acompanhamento psicológico, associada à evolução temporal dos sintomas e aos relatos apresentados ${pel()} paciente ao longo do processo terapêutico, evidencia [descreva a compreensão clínica do quadro, os fatores associados e as repercussões em seu funcionamento].`];
+          if (T.intervencoes.length) L.push(`Intervenções realizadas ao longo do processo (das evoluções):\n${T.intervencoes.join('\n')}`);
+          return L.join('\n\n');
+        },
+        conclusao: () => `Considerando a avaliação clínica ao longo do acompanhamento psicológico${st.fontes.psiq ? ' e a integração com o acompanhamento psiquiátrico em curso' : ''}, conclui-se que ${G() === 'o(a)' ? 'o(a)' : G()} paciente [descreva o quadro atual e o funcionamento emocional, cognitivo e adaptativo observado no momento].`,
+        recomendacoes: () => `Recomenda-se a continuidade do acompanhamento psicológico${st.fontes.psiq ? ', associado à manutenção do tratamento psiquiátrico atualmente em curso' : ''}. [Inclua orientações, encaminhamentos e as condições para reavaliação.]`,
+      };
+      function compile() {
+        const T = { demanda: [], intervencoes: [], observacoes: [] };
+        for (const r of evolutions()) {
           const t = topics(r.content); const dt = App.fmtDate(r.session_date || r.created_at).slice(0, 5);
           for (const k of Object.keys(T)) if (t[k]) T[k].push(`• ${dt} — ${cut(t[k], 230)}`);
         }
-        const L = [`Ao longo de ${evs.length} ${evs.length === 1 ? 'sessão registrada' : 'sessões registradas'}, o processo psicoterapêutico apresentou as temáticas, intervenções e observações sintetizadas a seguir, extraídas dos registros de evolução.`,
-          '[Revise e reescreva este rascunho com a sua análise técnica: a evolução do quadro, os recursos e as dificuldades observadas e a resposta às intervenções.]'];
-        if (T.demanda.length) L.push(`Temáticas e demandas trabalhadas:\n${T.demanda.join('\n')}`);
-        if (T.intervencoes.length) L.push(`Intervenções e técnicas utilizadas:\n${T.intervencoes.join('\n')}`);
-        if (T.observacoes.length) L.push(`Observações clínicas relevantes:\n${T.observacoes.join('\n')}`);
-        return L.join('\n\n');
+        return T;
       }
-      const draftConclusao = () => `Diante do exposto, considera-se que ${pname()} [descreva a evolução observada e a condição atual em relação à demanda inicial].\n\nRecomenda-se [continuidade do acompanhamento psicológico, com frequência …; encaminhamentos; orientações].`;
+      // refaz os rascunhos que ainda não foram editados à mão
+      function redraft(force) {
+        for (const k of Object.keys(DRAFTS)) {
+          if (force || st[k] === null || st[k] === st[`_auto_${k}`]) { st[k] = DRAFTS[k](); st[`_auto_${k}`] = st[k]; }
+        }
+        side.querySelectorAll('textarea[data-k]').forEach((t) => { t.value = st[t.dataset.k] || ''; });
+        preview();
+      }
 
       /* ---------- modelo do documento ---------- */
       function buildModel() {
@@ -200,14 +232,22 @@
         };
 
         if (geral) {
-          B.push({ t: 'h', text: '1. Identificação' });
-          B.push({ t: 'kv', rows: [['Autora / autor', `${pr.name}${pr.title ? `, ${pr.title}` : ''}${pr.register_number ? ` — ${pr.register_number}` : ''}`], ['Interessado(a)', st.interessado || pname()], ['Assunto / finalidade', st.finalidade], ...ident.slice(0, 4)] });
-          B.push({ t: 'h', text: '2. Descrição da demanda' }, { t: 'p', text: st.demanda });
-          B.push({ t: 'h', text: '3. Procedimento' }, { t: 'p', text: st.procedimento });
+          B.push({ t: 'idlines', rows: [
+            [{ text: 'Paciente: ' }, { text: p.name, b: true }, ...(st.cpf && p.cpf ? [{ text: ` - CPF: ${p.cpf}` }] : [])],
+            ...(p.social_name ? [[{ text: 'Nome social: ' }, { text: p.social_name }]] : []),
+            ...(p.guardian_name && p.birth_date && App.age(p.birth_date) < 18 ? [[{ text: 'Responsável legal: ' }, { text: p.guardian_name }]] : []),
+            [{ text: `${/psic[oó]logo\b/i.test(pr.title || '') ? 'Psicólogo Responsável' : 'Psicóloga Responsável'}: ${pr.name}${Doc().crp(pr.register_number) ? ` – CRP ${Doc().crp(pr.register_number)}` : ''}` }],
+          ] });
+          B.push({ t: 'h', text: '1. Identificação e finalidade do documento' }, { t: 'p', text: st.finalidade });
+          B.push({ t: 'h', text: '2. Histórico de acompanhamento' }, { t: 'p', text: st.historico });
+          const hip = String(st.hipoteses || '').split('\n').map((x) => x.trim()).filter(Boolean);
+          if (hip.length) B.push({ t: 'list', intro: st.fontes.psiq ? 'Tanto no acompanhamento psicoterapêutico quanto no psiquiátrico complementar foram estabelecidas as seguintes hipóteses diagnósticas:' : 'Ao longo do acompanhamento foram estabelecidas as seguintes hipóteses diagnósticas:', items: hip });
           if (st.incl.frequencia) B.push(stats());
           if (st.incl.tabela && apps.length) B.push(apptTable());
-          B.push({ t: 'h', text: '4. Análise' }, { t: 'p', text: st.analise });
+          B.push({ t: 'h', text: '3. Observações clínicas' }, { t: 'p', text: st.observacoes });
+          B.push({ t: 'h', text: '4. Considerações clínicas' }, { t: 'p', text: st.consideracoes });
           B.push({ t: 'h', text: '5. Conclusão' }, { t: 'p', text: st.conclusao });
+          B.push({ t: 'h', text: '6. Recomendações' }, { t: 'p', text: st.recomendacoes });
           const outros = data.reports.filter((r) => r.type !== 'evolucao');
           if (st.incl.outros && outros.length) {
             B.push({ t: 'h', text: 'Documentos e registros do período' });
@@ -228,11 +268,10 @@
         const place = `${st.local ? `${st.local}, ` : ''}${Doc().longDate()}.`;
         return {
           title: geral ? 'Relatório Psicológico' : 'Registro de Evolução Clínica',
-          subtitle: geral ? 'Documento psicológico · Resolução CFP nº 06/2019' : `Prontuário psicológico · ${periodTxt()}`,
+          subtitle: geral ? '' : `Prontuário psicológico · ${periodTxt()}`,
           blocks: B,
-          sign: { name: pr.name, title: pr.title || 'Psicóloga', register: pr.register_number, image: st.assinar ? sig : null, place },
-          footer: geral
-            ? 'Este documento é sigiloso, foi elaborado conforme a Resolução CFP nº 06/2019 e destina-se exclusivamente à finalidade descrita na identificação, não devendo ser utilizado para outros fins. Seu conteúdo reflete a análise técnica do momento em que foi emitido.'
+          sign: { name: pr.name, title: Doc().profTitle(pr.title), register: pr.register_number, image: st.assinar ? sig : null, place, closing: geral ? 'Atenciosamente.' : '' },
+          footer: geral ? ''
             : 'Registro documental do prontuário psicológico (Resoluções CFP nº 01/2009 e nº 06/2019). Conteúdo sigiloso, de uso restrito ao acompanhamento do(a) paciente.',
           filename: `${geral ? 'Relatorio psicologico' : 'Evolucao clinica'} - ${pname()} - ${App.isoDate(new Date())}`,
         };
@@ -258,10 +297,9 @@
         try {
           [data, sig] = await Promise.all([App.get(`/prontuario/${pid}/compilado?${q}`), Doc().mySignature()]);
         } catch (ex) { App.$('#cmp-doc').innerHTML = App.empty('alert', ex.message); return; }
-        if (!st.interessado) st.interessado = data.patient.guardian_name && data.patient.birth_date && App.age(data.patient.birth_date) < 18 ? `${data.patient.guardian_name} (responsável)` : (data.patient.social_name || data.patient.name);
         // textos gerados: refeitos quando o período muda, a menos que já tenham sido editados à mão
-        for (const [k, fn] of [['demanda', draftDemanda], ['procedimento', draftProcedimento], ['analise', draftAnalise], ['conclusao', draftConclusao]]) {
-          if (st[k] === null || st[k] === st[`_auto_${k}`]) { st[k] = fn(); st[`_auto_${k}`] = st[k]; }
+        for (const k of Object.keys(DRAFTS)) {
+          if (st[k] === null || st[k] === st[`_auto_${k}`]) { st[k] = DRAFTS[k](); st[`_auto_${k}`] = st[k]; }
         }
         App.$('#cmp-doc').style.opacity = '';
         drawSide(); model = buildModel(); App.$('#cmp-doc').innerHTML = Doc().render(model);

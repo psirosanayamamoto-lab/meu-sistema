@@ -149,6 +149,7 @@ function settingsObj() {
     cover_quote: o.cover_quote || 'Cuidar da mente é cultivar o que há de mais humano em nós.',
     accent: o.accent || '#5d7052',
     phone: o.phone || '', email: o.email || '', address: o.address || '', document: o.document || '', city: o.city || '',
+    doc_header: o.doc_header || '', doc_footer: o.doc_footer || '',
     font_theme: o.font_theme || 'marca',
     brand: brandMap(),
   };
@@ -237,7 +238,7 @@ app.put('/api/brand/:slot', auth, adminOnly, (req, res) => {
 });
 app.get('/api/settings', auth, (req, res) => res.json(settingsObj()));
 app.put('/api/settings', auth, adminOnly, (req, res) => {
-  const allowed = ['clinic_name', 'tagline', 'cover_quote', 'accent', 'phone', 'email', 'address', 'document', 'font_theme', 'city'];
+  const allowed = ['clinic_name', 'tagline', 'cover_quote', 'accent', 'phone', 'email', 'address', 'document', 'font_theme', 'city', 'doc_header', 'doc_footer'];
   tx(() => {
     for (const k of allowed) {
       if (!(k in (req.body || {}))) continue;
