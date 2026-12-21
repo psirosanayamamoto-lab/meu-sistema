@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   const { esc, icon } = App;
-  const CATS = { receita: ['Sessões', 'Avaliações', 'Consultoria empresarial', 'Palestras e treinamentos', 'Supervisão', 'Outros'], despesa: ['Aluguel', 'Condomínio e energia', 'Internet e telefone', 'Materiais e testes', 'Impostos', 'Supervisão / formação', 'Marketing', 'Software', 'Outros'] };
+  const CATS = { receita: ['Sessões', 'Avaliações', 'Consultoria empresarial', 'Palestras e treinamentos', 'Supervisão', 'Outros'], despesa: ['Aluguel', 'Condomínio', 'Luz', 'Água', 'Contadora', 'Limpeza do consultório', 'Internet e telefone', 'Materiais e testes', 'Impostos', 'Supervisão / formação', 'Marketing', 'Software', 'Outros'] };
   let month = App.isoDate(new Date()).slice(0, 7);
 
   App.txTable = (list, showPatient = true) => (list.length ? `<table class="table"><thead><tr><th>Data</th><th>Descrição</th>${showPatient ? '<th class="hide-sm">Paciente</th>' : ''}<th class="hide-sm">Forma</th><th>Situação</th><th class="num">Valor</th>${App.can('financeiro', 'edit') ? '<th></th>' : ''}</tr></thead><tbody>
